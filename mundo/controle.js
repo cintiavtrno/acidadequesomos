@@ -94,9 +94,10 @@
     for (const n of FUNCOES) s[n] = botao(gp, m[n]);
     if (gp.mapping === 'standard') { s.cima = botao(gp, { b: 12 }); s.baixo = botao(gp, { b: 13 }); s.esq = botao(gp, { b: 14 }); s.dir = botao(gp, { b: 15 }); }
     else { s.cima = s.baixo = s.esq = s.dir = false; }
-    if (!base || base.length !== gp.axes.length) base = gp.axes.map(v => Math.abs(v) > .5 ? v : 0);
-    // eixos em pares (0,1), (2,3), (4,5), (6,7): analógicos e direcional de controle genérico
-    for (let i = 0; i + 1 < gp.axes.length && i < 8; i += 2) {
+    const std = gp.mapping === 'standard';
+    if (!base || base.length !== gp.axes.length) base = gp.axes.map((v, i) => std || i < 2 ? 0 : Math.abs(v) > .5 ? v : 0);
+    // eixos em pares (0,1), (2,3), (4,5), (6,7): analógicos e direcional de controle genérico. No mapa padrão só existem os dois analógicos (0 a 3).
+    for (let i = 0; i + 1 < gp.axes.length && i < (std ? 4 : 8); i += 2) {
       const x = (gp.axes[i] || 0) - base[i], y = (gp.axes[i + 1] || 0) - base[i + 1];
       if (Math.abs(gp.axes[i] || 0) > 1.05 || Math.abs(gp.axes[i + 1] || 0) > 1.05) continue;     // "hat" de alguns controles chega como um eixo só, fora de [-1, 1]
       if (y < -.5) s.cima = true; if (y > .5) s.baixo = true; if (x < -.5) s.esq = true; if (x > .5) s.dir = true;
@@ -154,10 +155,32 @@
     deslEl.innerHTML = f < 1 ? 'Desligando a placa…<small style="font-size:17px;opacity:.75">continue segurando SELECT + START · solte para cancelar</small><i style="display:block;width:340px;height:6px;background:rgba(241,226,190,.2)"><i style="display:block;height:100%;width:' + Math.round(f * 100) + '%;background:#e3a93b"></i></i>'
       : 'Desligando.<small style="font-size:17px;opacity:.75">O jogo fica salvo. Quando a tela apagar, pode tirar a placa da tomada.</small>';
   }
-  function laco(now) {
-    const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-    const gp = gps[0];
-    if (gp) {
+  // solta tudo o que o controle estava segurando (sem isso, uma seta "presa" faz a Lia andar sozinha e trava o outro lado)
+  function soltaTudo() {
+    for (const n in segura) { const g = segura[n]; if (g && g.r) tecla(g.r.w, g.r.key, 'keyup'); }
+    for (const k in segura) delete segura[k];
+    antes = {}; base = null; comSelect = false; desligando(false);
+  }
+  let idCtrl = null, ultimoLaco = 0, geracao = 0;
+  addEventListener('gamepadconnected', () => { soltaTudo(); idCtrl = null; });
+  addEventListener('gamepaddisconnected', () => { soltaTudo(); idCtrl = null; });
+  addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) soltaTudo(); }, 60));   // a janela perdeu o foco de verdade (não só passou para o iframe do jogo)
+  function laco(now, g) {
+    if (g !== geracao) return;                 // laço antigo, substituído pelo relógio de reserva
+    ultimoLaco = performance.now();
+    try { passo(now); } catch (e) { try { soltaTudo(); } catch (x) { } }
+    requestAnimationFrame(t => laco(t, g));
+  }
+  const ligar = () => { const g = ++geracao; ultimoLaco = performance.now(); requestAnimationFrame(t => laco(t, g)); };
+  // se o laço parar por qualquer motivo, um relógio de reserva solta as teclas e religa a leitura
+  setInterval(() => { if (performance.now() - ultimoLaco > 1500 && !document.hidden) { try { soltaTudo(); } catch (e) { } ligar(); } }, 1000);
+  function passo(now) {
+    let gps = [];
+    try { gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected !== false) : []; } catch (e) { gps = []; }
+    const gp = gps.find(g => g.index === idCtrl) || gps[0];
+    if (!gp) { if (Object.keys(segura).length || Object.keys(antes).length) soltaTudo(); idCtrl = null; return; }
+    if (gp.index !== idCtrl) { if (idCtrl !== null) soltaTudo(); idCtrl = gp.index; }
+    {
       nomeCtrl = gp.id;
       // só controle de marca (PlayStation, Xbox, 8BitDo) segue a ordem "padrão" do navegador; os genéricos numerados 1 2 3 4
       // chegam com o botão 1 no índice 0, mesmo quando o navegador diz que são padrão
@@ -183,9 +206,8 @@
         const a = alvo(); if (a.tipo === 'jogo') { const j = janela(a.w); if (j) marca(j); }
       }
     }
-    requestAnimationFrame(laco);
   }
-  requestAnimationFrame(laco);
+  ligar();
 
   // ---------------------------------------------------------------- dicas na tela: "E", "B", "Esc" viram os botões do controle
   // Liga quando alguém aperta um botão do controle (fica lembrado em localStorage 'acq_glifos').

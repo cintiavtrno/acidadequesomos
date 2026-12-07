@@ -481,7 +481,8 @@ function initSim() {
     hooks: { getObj: id => ObjectSys.state[id] || 0, setObj: (id, v) => { ObjectSys.state[id] = v; }, save: p => Sim.Save.save(p) } });
   bindUI();
 }
-function toggleFast() { if (!SIM) return; SIM.clock.rate = SIM.clock.rate > 1 ? 1 : 6; syncUI(); toast('<b>Relógio</b> · ' + (SIM.clock.rate > 1 ? 'rápido (×6)' : 'normal'), 'ev', 1800); }
+function toggleFast() { if (!SIM || window.MUNDO_ATIVO) return;   // no jogo completo o relógio é do shell
+  SIM.clock.rate = SIM.clock.rate > 1 ? 1 : 6; syncUI(); toast('<b>Relógio</b> · ' + (SIM.clock.rate > 1 ? 'rápido (×6)' : 'normal'), 'ev', 1800); }
 function start() {
   fit(); syncUI(); if (Q.get('go') === '1') beginEnter();
   if (Q.has('at')) { const [x, y] = Q.get('at').split(',').map(Number); S.p.x = x; S.p.y = y; snapCamera(); }

@@ -2430,9 +2430,9 @@ function liaStep(dt) {
   else if (LS.path.length) { const k = LS.path[0], ddx = k[0] - L.x, ddy = k[1] - L.y, d = Math.hypot(ddx, ddy); if (d < 1.5) LS.path.shift(); else { dx = ddx / d; dy = ddy / d; } }
   if (dx || dy) {
     const m = Math.hypot(dx, dy) || 1, st = LS.vel * dt, nx = L.x + dx / m * st, ny = L.y + dy / m * st; let moved = false;
-    if (liaFree(nx, L.y)) { L.x = nx; moved = true; } if (liaFree(L.x, ny)) { L.y = ny; moved = true; }
+    if (nx !== L.x && liaFree(nx, L.y)) { L.x = nx; moved = true; } if (ny !== L.y && liaFree(L.x, ny)) { L.y = ny; moved = true; }
     if (!moved && LS.path.length) LS.path.shift();
-    LS.anim = 'walk'; L.face = Math.abs(dx) >= Math.abs(dy) * .55 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    LS.anim = moved ? 'walk' : 'idle'; L.face = Math.abs(dx) >= Math.abs(dy) * .55 ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
   } else if (LS.anim === 'walk') LS.anim = 'idle';
   else if (LS.anim !== 'talk' && LS.anim !== 'interact') LS.anim = 'idle';
   if (LS.tAnim > 0) { LS.tAnim -= dt; if (LS.tAnim <= 0 && LS.anim !== 'walk') LS.anim = 'idle'; }
@@ -2660,8 +2660,8 @@ addEventListener('keydown', e => {
   if (k === 'b') { toggleNotes(); return; }
   if (D.open && /^[0-9]$/.test(k)) { dlgKey(+k); return; }
   keys[k] = true;
-  if (k === 'r') { S.ruler = !S.ruler; syncUI(); } if (k === 'c') { S.coll = !S.coll; syncUI(); } if (k === 'f') toggleFast();
-  if (k === 'n') { SIM.clock.min = Math.min(719, SIM.clock.min + 20); }
+  if (k === 'r') { S.ruler = !S.ruler; syncUI(); } if (k === 'c') { S.coll = !S.coll; syncUI(); } if (k === 'f' && !window.MUNDO_ATIVO) toggleFast();   // atalhos de teste: no jogo completo o relógio é do shell
+  if (k === 'n' && !window.MUNDO_ATIVO) { SIM.clock.min = Math.min(719, SIM.clock.min + 20); }
   if (k === '+' || k === '=') setZoom(S.zl + 1); if (k === '-' || k === '_') setZoom(S.zl - 1); if (k === '0') resetCamera();
   if ((k === 'e' || k === 'enter' || k === ' ') && !S.notesOpen) pressAction();
 });

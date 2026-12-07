@@ -92,8 +92,14 @@ window.__IR96 = Q.get('new') !== '1' && (Q.get('ano') === '1996' || (!Q.get('ano
 if (window.__IR96 && !window.__ABERTURA) location.replace('rua96.html');   // com a abertura na tela, quem escolhe ir para 1996 é o menu (Continuar)
 const ANO = (Q.get('ano') || (function () { try { return localStorage.getItem('balcao_ano'); } catch (e) { return null; } })()) == '1994' && Q.get('new') !== '1' ? 1994 : 1991;
 window.MUNDO_ANO = ANO;   // as simulações leem o ano (agenda da tarde, caruru)
-// tempo diegético: o relógio existe dentro do mundo e não é cronômetro de desempenho. Ele avança com a exploração (0,8 min de jogo por segundo em 1991, 0,5 em 1994), pausa em conversa, caderninho, mesa de dominó e telas, desacelera quando o jogador fica parado e para na noite (20h). O dia não termina sozinho: quem decide subir para dormir é o jogador. 1994 começa às 11h30, sem prazo.
-const RATE_ANO = ANO === 1994 ? 0.5 : 0.8, INICIO_94 = 690;
+// tempo: cada fase dura no máximo 10 minutos reais (600 s) de jogo.
+//   1991, cada um dos 4 dias: 07h00 → 20h00 = 780 min de jogo em 600 s → 1,3 min de jogo por segundo (1 hora do jogo = 46 s)
+//   1994, a tarde do caruru:  11h30 → 20h00 = 510 min de jogo em 600 s → 0,85 min de jogo por segundo (1 hora do jogo = 71 s)
+//   as 11 horas da noite (20h → 7h) passam na tela de dormir, sem gastar tempo real; assim as 24 horas fecham o ciclo.
+// O ritmo é o mesmo andando, conversando, jogando na mesa ou parado. Só o caderninho, os menus e as telas do shell pausam.
+// Às 20h a fase fecha sozinha. Antes disso, dormir (desde as 18h) e "esperar o anoitecer" (desde as 15h, ×6) encurtam o dia.
+const FIM_FASE = 1200, SEG_FASE = 600, INICIO_91 = 420, INICIO_94 = 690;
+const RATE_ANO = (FIM_FASE - (ANO === 1994 ? INICIO_94 : INICIO_91)) / SEG_FASE;
 let DIA = 1; try { DIA = +localStorage.getItem('balcao_dia') || 1; } catch (e) { }
 window.MUNDO_RATE = RATE_ANO; window.MUNDO_DIA = DIA;
 const FR = {}; let mundo = null, ready = 0; const NOMES = { rua: 'Rua', padaria: 'Padaria de Vó Aurea', casa: 'Casa de Seu Raimundo', quintal: 'Quintal de Dona Zefa' };
@@ -145,13 +151,13 @@ function montar() {
   let last = performance.now(); (function laco(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; mundo.update(dt); tempo(); noite(mundo.minuto()); document.getElementById('fade').style.opacity = mundo.trans.alpha; if (Q.get('debug') === '1') dbg(); requestAnimationFrame(laco); })(last);
   window.MUNDO = { mundo, frames: FR, ir: id => mundo.ir(id), estado: () => mundo.persist.instantaneo(), onde: () => mundo.viagens.onde, viagens: () => mundo.viagens.viagens, duplicados: () => mundo.viagens.duplicados(), cena: () => mundo.cenas.atual, minuto: () => mundo.minuto(), W };
 }
-// relógio vivo: pausa quando a Lia conversa, lê o caderninho, joga na mesa ou há tela aberta; fica a 30% do ritmo se o jogador não faz nada por 12 s.
-function ocupado() { try { const w = FR[mundo.cenas.atual].contentWindow; return (w.BALCAO && w.BALCAO.ocupado && w.BALCAO.ocupado()) | 0; } catch (e) { return 0; } }   // 0 livre · 1 conversa (tempo devagar) · 2 caderno (tempo parado)
+// relógio: ritmo constante; para só com o caderninho ou uma tela do shell aberta
+function ocupado() { try { const w = FR[mundo.cenas.atual].contentWindow; return (w.BALCAO && w.BALCAO.ocupado && w.BALCAO.ocupado()) | 0; } catch (e) { return 0; } }   // 0 livre · 1 conversa ou mesa (o tempo segue) · 2 caderno (tempo parado)
 let ESPERA = false;   // 'esperar o anoitecer': o relógio corre mais rápido até o entardecer; qualquer conversa ou tela cancela
 function tempo() {
-  const parado = performance.now() - ULTIMA_ENTRADA > 12000, tela_ = document.getElementById('hist').style.display === 'flex', oc = ocupado(), p = tela_ || oc === 2;
+  const tela_ = document.getElementById('hist').style.display === 'flex', oc = ocupado(), p = tela_ || oc === 2;
   if (ESPERA && (oc || tela_ || mundo.minuto() >= PODE_DORMIR || ANO !== 1991)) ESPERA = false;
-  const mult = oc === 1 ? .35 : ESPERA ? 6 : parado ? .3 : 1;   // uma conversa também gasta tempo; só o caderno e as telas param o relógio
+  const mult = ESPERA ? 6 : 1;
   for (const id in FR) { try { const c = mundo.cenas.get(id); if (c && c.sim && c.sim.clock) { c.sim.clock.paused = p; c.sim.clock.mult = mult; } } catch (e) { } }
 }
 // anoitecer: a luz acompanha o relógio mestre (multiplica a imagem: dia = sem efeito; 17:00 dourado; 18:00 roxo; 19:00+ noite azul). Não encerra o jogo.
@@ -178,8 +184,10 @@ function historia() {
     if (DIA >= DIAS_91) tela(ANOITECEU_91(notas()), 'Seguir para 1994', para94);
     else tela(ANOITECEU(DIA), 'Dormir e acordar no dia ' + (DIA + 1), amanha);
   };
+  const encerrar94 = () => { fim = true; chip.style.display = 'none'; salvarTudo(); tela(FIM94, 'Seguir para 1996', para96, 'Recomeçar do início', recomecar); };
   setInterval(() => {
     if (fim || document.getElementById('hist').style.display === 'flex') return;
+    if (mundo.minuto() >= FIM_FASE - .05) { if (ANO === 1991) window.MUNDO_DORMIR(); else encerrar94(); return; }   // 20h: a fase fecha sozinha
     const n = notas() - (ANO === 1994 ? base : 0), meta = META[ANO]; if (ANO === 1994 && mundo.cenas.atual === 'quintal' && mundo.minuto() >= 720) visitou = true;
     const pronto94 = n >= meta && visitou;
     chip.style.display = 'block';
@@ -188,7 +196,7 @@ function historia() {
     chip.innerHTML = ANO === 1991 ? '<b>1991</b> · dia ' + DIA + ' de ' + DIAS_91 + ' · ' + (m_ >= 1140 ? 'a noite chegou' : noite_ ? 'entardeceu' : 'a rua ainda tem o que contar') + (noite_ ? '<button id="cb">' + (DIA >= DIAS_91 ? 'Terminar 1991' : 'Subir para dormir') + '</button>' : esp ? '<button id="ce">' + (ESPERA ? 'Parar de esperar' : 'Esperar o anoitecer') + '</button>' : '')
       : '<b>1994</b> · ' + (visitou ? 'no caruru <span class="ok">✓</span> · ' : 'o caruru começa ao meio-dia · ') + (pronto94 ? 'o quintal já te contou o essencial <button id="cb">Encerrar a fase</button>' : 'o caruru ainda tem o que contar');
     const e_ = document.getElementById('ce'); if (e_) e_.onclick = () => { ESPERA = !ESPERA; e_.textContent = ESPERA ? 'Parar de esperar' : 'Esperar o anoitecer'; };
-    const b = document.getElementById('cb'); if (b) b.onclick = () => { if (ANO === 1991) window.MUNDO_DORMIR(); else { fim = true; chip.style.display = 'none'; salvarTudo(); tela(FIM94, 'Seguir para 1996', para96, 'Recomeçar do início', recomecar); } };
+    const b = document.getElementById('cb'); if (b) b.onclick = () => { if (ANO === 1991) window.MUNDO_DORMIR(); else encerrar94(); };
   }, 500);
   if (retorno) return;   // novo dia da mesma fase: sem abertura
   if (ANO === 1991) tela(INTRO, 'Continuar', () => tela(C91, 'Entrar em 1991'));
@@ -236,8 +244,8 @@ function para94() {
   setTimeout(() => { location.search = '?ano=1994'; }, 1900);
 }
 const INTRO = '<div class="ano">Pelourinho, Salvador</div><h1>A cidade que somos</h1><p>Você é Lia, neta de Dona Áurea. Seus dias passam entre a padaria da família, a calçada, o sobrado de Seu Raimundo e o quintal de Dona Zefa.</p><p>O Programa chegou ao bairro com gente de fora medindo a rua. Você conversa com os moradores, ajuda quem pede ajuda e anota o que descobre no caderninho.</p><p>Não há lado certo para escolher. Cada morador tem as suas razões. Elas aparecem aos poucos para quem fica por perto.</p>';
-const C91 = '<div class="ano">1991</div><h1>O Programa foi anunciado</h1><p>O rádio deu a notícia e a rua inteira ouviu. Ninguém sabe direito o que vai mudar. Lia tem 10 anos e passa as manhãs entre o balcão da vó e a calçada.</p><h3>Objetivo</h3><p>Reunir informações sobre o Programa e sobre quem vive aqui. Converse com os moradores, observe a rua, ajude no que pedirem e anote.</p><h3>Quatro dias, sem pressa</h3><p>1991 tem quatro dias. O relógio anda enquanto você explora, corre devagar nas conversas e para quando você abre o caderninho. Quando o dia chega ao fim da tarde, a noite espera por você. Se quiser apressar o anoitecer, use o botão do alto. Quando entardecer, suba a escada da padaria para dormir. As conversas, as confianças e o caderninho seguem para o dia seguinte. Depois do quarto dia o jogo vai para 1994, quando Dona Zefa faz um caruru e convida a rua.</p><p>A missão do pão do Seu Raimundo, se aparecer, continua de um dia para o outro até você entregar.</p>' + COMO;
-const C94 = '<div class="ano">1994</div><h1>O caruru de Dona Zefa</h1><p>Três anos depois, Lia tem 13 anos. De 1992 a 1995 o Programa acelerou: obra pesada, casa interditada, moradores saindo. Em 1991 a rua só recebeu a notícia. Agora ela vê o efeito nas fachadas, nas portas fechadas e no que as pessoas contam.</p><p>A aposta desta etapa é que turistas do Brasil e de fora vão sustentar sozinhos o comércio da rua. Para manter a rua cheia, o governo criou o Pelourinho Dia & Noite: show de graça todo dia nos largos reformados. Dona Zefa, que gosta do Programa, convidou todo mundo para um caruru no quintal dela, a partir do meio-dia.</p><h3>Objetivo</h3><p>Ver o que o Programa fez com a rua e com quem ficou. Antes do caruru, a padaria, a rua e o sobrado estão abertos para você olhar. No quintal, ouça o que cada um diz e pergunte.</p><h3>Sem prazo</h3><p>O jogo abre às 11h30 e o caruru começa ao meio-dia. Vá ao quintal de Dona Zefa, olhe os cantos, ouça as conversas e pergunte. O relógio anda enquanto você explora e a noite espera. Quando o quintal já tiver contado o essencial, o botão para encerrar a fase aparece no alto da tela.</p>' + COMO;
+const C91 = '<div class="ano">1991</div><h1>O Programa foi anunciado</h1><p>O rádio deu a notícia e a rua inteira ouviu. Ninguém sabe direito o que vai mudar. Lia tem 10 anos e passa as manhãs entre o balcão da vó e a calçada.</p><h3>Objetivo</h3><p>Reunir informações sobre o Programa e sobre quem vive aqui. Converse com os moradores, observe a rua, ajude no que pedirem e anote.</p><h3>Quatro dias de dez minutos</h3><p>1991 tem quatro dias. Cada dia vai das 7h às 20h e cabe em dez minutos de jogo. O relógio anda no mesmo ritmo quando você caminha, conversa ou joga na mesa, e só para com o caderninho ou um menu aberto. A partir das 15h o botão do alto adianta o anoitecer. A partir das 18h dá para subir a escada da padaria e dormir. Às 20h a Lia vai dormir de qualquer jeito. As conversas, as confianças e o caderninho seguem para o dia seguinte. Depois do quarto dia o jogo vai para 1994, quando Dona Zefa faz um caruru e convida a rua.</p><p>A missão do pão do Seu Raimundo, se aparecer, continua de um dia para o outro até você entregar.</p>' + COMO;
+const C94 = '<div class="ano">1994</div><h1>O caruru de Dona Zefa</h1><p>Três anos depois, Lia tem 13 anos. De 1992 a 1995 o Programa acelerou: obra pesada, casa interditada, moradores saindo. Em 1991 a rua só recebeu a notícia. Agora ela vê o efeito nas fachadas, nas portas fechadas e no que as pessoas contam.</p><p>A aposta desta etapa é que turistas do Brasil e de fora vão sustentar sozinhos o comércio da rua. Para manter a rua cheia, o governo criou o Pelourinho Dia & Noite: show de graça todo dia nos largos reformados. Dona Zefa, que gosta do Programa, convidou todo mundo para um caruru no quintal dela, a partir do meio-dia.</p><h3>Objetivo</h3><p>Ver o que o Programa fez com a rua e com quem ficou. Antes do caruru, a padaria, a rua e o sobrado estão abertos para você olhar. No quintal, ouça o que cada um diz e pergunte.</p><h3>Uma tarde de dez minutos</h3><p>O jogo abre às 11h30 e o caruru começa ao meio-dia. Vá ao quintal de Dona Zefa, olhe os cantos, ouça as conversas e pergunte. A tarde vai até as 20h e cabe em dez minutos de jogo. O relógio só para com o caderninho ou um menu aberto. Quando o quintal já tiver contado o essencial, o botão para encerrar a fase aparece no alto da tela. Às 20h a fase termina mesmo sem ele.</p>' + COMO;
 const ANOITECEU = dia => '<div class="ano">Dia ' + dia + ' de ' + DIAS_91 + '</div><h1>Hora de dormir</h1><p>A rua ainda tem o que contar. Amanhã ela abre de manhã com o que você fez e ouviu hoje, e o caderninho guarda o que já foi anotado.</p>';
 const ANOITECEU_91 = n => '<div class="ano">Fim do quarto dia</div><h1>1991 terminou</h1><p>Você fez ' + n + ' anotações. Três anos depois, Dona Zefa faz um caruru e convida a rua.</p>';
 const FIM94 = '<div class="ano">Fim da fase de 1994</div><h1>Fim de 1994</h1><p>O caruru terminou e a conversa continua na calçada. Você viu as casas fechadas, as famílias que saíram e o comércio que contava com o turista. O turista não bastou. A fase de 1996 vai tentar outro caminho: eventos culturais para atrair moradores de Salvador.</p>';

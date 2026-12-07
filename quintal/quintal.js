@@ -75,10 +75,12 @@
     liaIr(x, y) { const L = this.lia; if (L.state === 'sentada') return; const p = this.achar(this.toalha ? this.c1 : this.base, [L.x, L.y], [x, y], 0.25, true); L.path = p || []; return !!p; }
     liaMover(vx, vy, dt) {
       const L = this.lia; if (L.state === 'sentada' || L.fala > 0) { L.v = [0, 0]; return; }
-      L.v = [vx, vy]; if (!vx && !vy) return; L.path = []; const n = Math.hypot(vx, vy), sp = 1.27 * (this.corre ? 1.5 : 1), g = this.toalha ? this.c1 : this.base;
+      L.v = [0, 0]; if (!vx && !vy) return; L.path = []; const n = Math.hypot(vx, vy), sp = 1.27 * (this.corre ? 1.5 : 1), g = this.toalha ? this.c1 : this.base;
       const dx = vx / n * sp * dt, dy = vy / n * sp * dt;
-      if (this.walk(g, L.x + dx, L.y + dy, 0.25, true)) { L.x += dx; L.y += dy; } else if (this.walk(g, L.x + dx, L.y, 0.25, true)) L.x += dx; else if (this.walk(g, L.x, L.y + dy, 0.25, true)) L.y += dy;
-      L.face = dir8(dx, dy) || L.face; L.moved = true;
+      let mx = 0, my = 0;
+      if (this.walk(g, L.x + dx, L.y + dy, 0.25, true)) { mx = dx; my = dy; } else if (this.walk(g, L.x + dx, L.y, 0.25, true)) mx = dx; else if (this.walk(g, L.x, L.y + dy, 0.25, true)) my = dy;
+      L.x += mx; L.y += my; L.face = dir8(dx, dy) || L.face; L.moved = true;
+      if (mx || my) L.v = [vx, vy];   // pernas andam só se ela andou (contra a parede ou a mesa ela fica parada)
     }
     // ---------------------------------------------------------------- NPCs e fases
     seatDir(id) {

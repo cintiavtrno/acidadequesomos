@@ -48,7 +48,7 @@ T = T[:a] + """function updateReport() {
 # tecla N + resumo do dia da casa
 sub("if (k === 'b') { toggleDiary(); return; }", "if (k === 'b') { toggleDiary(); return; }\n  if (k === 'n') { avancar(); return; }")
 sub("function toggleFast()", """function avancar() {
-  if (!SIM) return; const R = SIM.npcs.raimundo, alvo = R.state === 'Away' ? R.volta + .2 : SIM.clock.min + 25;
+  if (!SIM || window.MUNDO_ATIVO) return; const R = SIM.npcs.raimundo, alvo = R.state === 'Away' ? R.volta + .2 : SIM.clock.min + 25;
   SIM.clock.min = Math.max(SIM.clock.min, Math.min(alvo, 719)); toast('<b>Relógio</b> · ' + SIM.clock.label(), 'ev', 1800);
 }
 function toggleFast()""")

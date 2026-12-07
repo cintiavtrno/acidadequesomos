@@ -6013,10 +6013,11 @@ function initSim() {
   bindUI();
 }
 function avancar() {
-  if (!SIM) return; const R = SIM.npcs.raimundo, alvo = R.state === 'Away' ? R.volta + .2 : SIM.clock.min + 25;
+  if (!SIM || window.MUNDO_ATIVO) return; const R = SIM.npcs.raimundo, alvo = R.state === 'Away' ? R.volta + .2 : SIM.clock.min + 25;
   SIM.clock.min = Math.max(SIM.clock.min, Math.min(alvo, 719)); toast('<b>Relógio</b> · ' + SIM.clock.label(), 'ev', 1800);
 }
-function toggleFast() { if (!SIM) return; SIM.clock.rate = SIM.clock.rate > 1 ? 1 : 6; syncUI(); toast('<b>Relógio</b> · ' + (SIM.clock.rate > 1 ? 'rápido (×6)' : 'normal'), 'ev', 1800); }
+function toggleFast() { if (!SIM || window.MUNDO_ATIVO) return;   // no jogo completo o relógio é do shell
+  SIM.clock.rate = SIM.clock.rate > 1 ? 1 : 6; syncUI(); toast('<b>Relógio</b> · ' + (SIM.clock.rate > 1 ? 'rápido (×6)' : 'normal'), 'ev', 1800); }
 function start() {
   fit(); syncUI(); 
   if (Q.has('at')) { const [x, y] = Q.get('at').split(',').map(Number); S.p.x = x; S.p.y = y; snapCamera(); }

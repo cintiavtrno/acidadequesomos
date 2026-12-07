@@ -31,7 +31,7 @@
       let vx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), vy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
       if (sim.conversa && (vx || vy)) sim.fecharConversa();
       if (sim.lia.state === 'sentada' && (vx || vy)) sim.levantar();
-      if (sim.lia.state === 'livre') { if (vx || vy) sim.liaMover(vx, vy, dt); }
+      if (sim.lia.state === 'livre') sim.liaMover(vx, vy, dt);   // sempre: sem tecla, zera a velocidade (antes ela ficava marchando parada)
       sim.update(dt);
       if (saiu > 0) saiu -= dt;
       else if (sim.saindo() && sim.lia.state === 'livre' && (vy > 0 || sim.lia.path.length === 0)) {
