@@ -11,7 +11,7 @@ WIN = (238, I.YB - 70, 36, 41)         # vão da janela do quintal (mesmos núme
 PISO_COLS = [(220, 202, 170), (170, 88, 62), (60, 84, 100), (150, 128, 110), (228, 186, 110)]
 
 def piso(c, rng):
-    E.ladrilho(c, (I.X0, I.YB, I.X1, I.YF), PISO_COLS, rng, wear=(I.VW // 2 - 40, I.VW // 2 + 30, I.YF - 64, I.YF, I.VW // 2 - 6))
+    E.cimento_queimado(c, (I.X0, I.YB, I.X1, I.YF), rng, E.VERDE, gasto_x=I.VW // 2 - 6, refl=(240, 272))
     c.shade(I.X0, I.YB, 6, I.YF - I.YB, I.SH1); c.shade(I.X1 - 6, I.YB, 6, I.YF - I.YB, I.SH1)
     c.shade(I.X0, I.YB, 2, I.YF - I.YB, I.SH2); c.shade(I.X1 - 2, I.YB, 2, I.YF - I.YB, I.SH2)
     c.shade(I.X0, I.YB, I.X1 - I.X0, 2, I.SH3); c.shade(I.X0, I.YB + 2, I.X1 - I.X0, 3, I.SH2)

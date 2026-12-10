@@ -38,53 +38,8 @@ def tapete_retalhos(c, rx0, ry0, rw, rh, seed=5):
             y = int(cy + ry * math.sqrt(1 - u * u)) + 1
             r_, g_, b_, a_ = c.get(x, y); c.pset(x, y, tuple(round(v * f) for v, f in zip((r_, g_, b_), (0.70, 0.72, 0.86))))
 
-def _ruido(w, h, escala, seed):
-    """Ruído de valor suave (bilinear) em grade grossa: manchas orgânicas, sem padrão repetido."""
-    import numpy as np
-    rg = np.random.default_rng(seed)
-    gw, gh = int(w / escala) + 2, int(h / escala) + 2
-    g = rg.random((gh, gw))
-    ys, xs = np.mgrid[0:h, 0:w] / escala
-    x0, y0 = xs.astype(int), ys.astype(int); fx, fy = xs - x0, ys - y0
-    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    a, b_, c, d = g[y0, x0], g[y0, x0 + 1], g[y0 + 1, x0], g[y0 + 1, x0 + 1]
-    return a * (1 - fx) * (1 - fy) + b_ * fx * (1 - fy) + c * (1 - fx) * fy + d * fx * fy
-
-VERMELHAO = [(96, 34, 30), (122, 44, 36), (142, 54, 42), (160, 66, 50), (178, 84, 62), (196, 112, 86)]
 def piso(c, rng):
-    """Vermelhão (cimento pigmentado queimado e encerado): massa única, sem junta. Manchas largas da queima,
-    marcas de desempenadeira, cera acumulada junto às paredes, gasto no caminho da porta, reflexo da porta-janela."""
-    import numpy as np, math
-    X0, X1, YB, YF = K.X0, K.X1, K.YB, K.YF; w, h = X1 - X0, YF - YB
-    n = 0.55 * _ruido(w, h, 34, 1) + 0.30 * _ruido(w, h, 13, 2) + 0.15 * _ruido(w, h, 5, 3)      # queima irregular
-    yy, xx = np.mgrid[0:h, 0:w]
-    borda = np.minimum(np.minimum(xx, w - 1 - xx), yy) 
-    n -= np.clip(1 - borda / 10.0, 0, 1) * 0.22                                                   # cera escura nos cantos
-    dx = (xx + X0 - 240) / 30.0; dy = (yy - h) / 70.0
-    gasto = np.clip(1 - (dx * dx + dy * dy), 0, 1)                                                # caminho porta -> mesa/fogão
-    refl = ((xx + X0 >= 238) & (xx + X0 < 276) & (yy < 40)) * np.clip(1 - yy / 40.0, 0, 1)       # reflexo da porta-janela no encerado
-    for y in range(h):
-        for x in range(w):
-            v = n[y, x] + 0.10 * refl[y, x]
-            d = ((x * 5 + y * 3) % 7) / 7.0 - 0.5                                                 # pontilhado na fronteira dos tons
-            k = int(np.clip((v - 0.12) / 0.20 + d * 0.45, 0, 3)) + 1
-            col = VERMELHAO[k]
-            if gasto[y, x] > 0 and ((x + y) % 2 == 0 or gasto[y, x] > 0.55):
-                col = mix(col, (168, 120, 104), 0.22 * gasto[y, x] + 0.08)                         # cera gasta: o cimento aparece
-            c.pset(X0 + x, YB + y, col)
-    for _ in range(7):                                                                             # marcas de desempenadeira (arcos)
-        cx, cy, r = rng.randint(X0 + 20, X1 - 20), rng.randint(YB + 10, YF - 6), rng.randint(8, 16)
-        a0 = rng.uniform(0, math.pi)
-        for t in range(14):
-            a = a0 + t * 0.09; x, y = int(cx + math.cos(a) * r), int(cy + math.sin(a) * r * 0.5)
-            if X0 < x < X1 and YB < y < YF:
-                r_, g_, b_, _ = c.get(x, y); c.pset(x, y, mix((r_, g_, b_), VERMELHAO[5], 0.18))
-    for _ in range(3):                                                                             # trincas de cabelo
-        x, y = rng.randint(X0 + 30, X1 - 60), rng.randint(YB + 20, YF - 20)
-        for i in range(rng.randint(10, 22)):
-            x += rng.choice((1, 1, 2)); y += rng.choice((-1, 0, 0, 1))
-            if X0 < x < X1 and YB < y < YF: c.pset(x, y, VERMELHAO[0])
-    c.shade(X0, YB, X1 - X0, 2, K.SH3); c.shade(X0, YB + 2, X1 - X0, 3, K.SH2)
+    E.cimento_queimado(c, (K.X0, K.YB, K.X1, K.YF), rng, E.VERMELHAO, gasto_x=240, refl=(238, 276), sh=(K.SH2, K.SH3))
 
 def abertura(wxx, wyy):
     """A luz passa entre a folha fechada (esquerda) e a folha aberta (direita), menos onde está o guarda-corpo."""
