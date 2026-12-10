@@ -333,6 +333,17 @@ def stain(c, cx, cy, rx, ry, f, rg, clip=None, n=11):
             if mp[x, y] and (clip is None or clip(x, y)):
                 r, g, b, a = c.p[x, y]; c.p[x, y] = (min(255, round(r * f)), min(255, round(g * f)), min(255, round(b * f)), a)
 # ============================================================ BASE 720×270
+def sombra_mangueira_elipse(c, P):
+    """Sombra original da mangueira (três elipses). Trocável por SOMBRA_MANGA."""
+    m = D['MANGA']; cx, cy = P(m['copa_c'][0] + .3, m['copa_c'][1] + 1.0)
+    for r, f in ((70, .90), (58, .88), (44, .88)):
+        for y in range(cy - 36, cy + 36):
+            for x in range(cx - 74, cx + 74):
+                if ((x - cx) / r) ** 2 + ((y - cy) / (r * 0.48)) ** 2 <= 1 and 0 <= x < W and 0 <= y < H and y > SY(0, 0):
+                    rr, g, bl, al = c.p[x, y]; c.p[x, y] = (round(rr * f), round(g * f), round(bl * f * 1.03), 255)
+
+SOMBRA_MANGA = sombra_mangueira_elipse
+
 def build_base():
     c = C(W, H); rg = random.Random(11); P = lambda X, Y, Z=0: (SX(X), SY(Y, Z))
     def rect3(X0, Z0, X1, Z1, col, Y=0): a = P(X0, Y, Z1); b = P(X1, Y, Z0); c.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], col)
@@ -415,13 +426,7 @@ def build_base():
         for i in range(5): nx, ny = x + rg.randint(3, 7), y + rg.randint(-2, 2); c.line(int(x), int(y), int(nx), int(ny), FL[0]); x, y = nx, ny
     # soleira (corredor da rua): faixa mais clara
     s_ = D['OPEN']['soleira']; a = P(s_['x0'], 4.6); b = P(s_['x1'], 8); c.shade(a[0], a[1], b[0] - a[0], b[1] - a[1], (0.95, 0.94, 0.97), mask=None)
-    # sombra da mangueira (projetada no chão)
-    m = D['MANGA']; cx, cy = P(m['copa_c'][0] + .3, m['copa_c'][1] + 1.0)
-    for r, f in ((70, .90), (58, .88), (44, .88)):
-        for y in range(cy - 36, cy + 36):
-            for x in range(cx - 74, cx + 74):
-                if ((x - cx) / r) ** 2 + ((y - cy) / (r * 0.48)) ** 2 <= 1 and 0 <= x < W and 0 <= y < H and y > SY(0, 0):
-                    rr, g, bl, al = c.p[x, y]; c.p[x, y] = (round(rr * f), round(g * f), round(bl * f * 1.03), 255)
+    SOMBRA_MANGA(c, P)
     # calçada de pedra
     for y in range(f1[1], H): c.hline(0, y, W, STONE[2])
     for r, y in enumerate(range(f1[1], H, 7)):

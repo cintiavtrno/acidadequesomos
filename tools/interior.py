@@ -60,10 +60,8 @@ def tiny(c, x, y, s, col):
                 if v == '#': c.pset(x + i, y + j, col)
         x += len(g[0]) + 1
 
-# ---------------------------------------------------------------- base: arquitetura + móveis encostados na parede
-def build_base(seed=5):
-    rng = random.Random(seed)
-    c = C(VW, VH, VOID + (255,))
+def piso_lajota(c, rng):
+    """Piso original (lajota 12x8 com trilho de uso). Trocável por PISO."""
     # piso: ladrilho 0,5 m = 12x8 px
     for ty in range((YF - YB) // 8 + 1):
         for tx in range((X1 - X0) // 12):
@@ -84,6 +82,14 @@ def build_base(seed=5):
     c.shade(X0, YB, 7, YF - YB, SH1); c.shade(X1 - 7, YB, 7, YF - YB, SH1)
     c.shade(X0, YB, 3, YF - YB, SH2); c.shade(X1 - 3, YB, 3, YF - YB, SH2)
     c.shade(X0, YB, X1 - X0, 2, SH3); c.shade(X0, YB + 2, X1 - X0, 3, SH2); c.shade(X0, YB + 5, X1 - X0, 3, SH1)
+
+PISO = piso_lajota
+
+# ---------------------------------------------------------------- base: arquitetura + móveis encostados na parede
+def build_base(seed=5):
+    rng = random.Random(seed)
+    c = C(VW, VH, VOID + (255,))
+    PISO(c, rng)
     # parede de fundo
     c.rect(X0, YT, X1 - X0, YB - YT, CAL[3])
     c.rect(X0, YT, X1 - X0, 8, CAL[2]); c.shade(X0, YT + 8, X1 - X0, 6, SH1)

@@ -14,9 +14,8 @@ AZUL = ramp(196, 0.24, (0.30, 0.38, 0.47, 0.56, 0.66))       # barra desbotada
 ASSO = ramp(26, 0.36, (0.27, 0.33, 0.40, 0.47, 0.54))        # assoalho de tábua corrida
 RUG = [(138, 74, 62), (192, 156, 92), (104, 124, 112), (206, 198, 176), (84, 104, 128), (164, 112, 82)]
 
-# ------------------------------------------------------------------ cenário-base
-def build_base(seed=11):
-    rng = random.Random(seed); c = C(VW, VH, VOID + (255,))
+def piso_tabuas(c, rng):
+    """Assoalho original de tábua corrida. Trocável por PISO."""
     # assoalho: tábuas de 0,25 m (4 px) correndo no sentido da largura, juntas escalonadas
     for ty in range((YF - YB) // 4 + 1):
         y = YB + ty * 4; x = X0 - rng.randint(0, 30)
@@ -28,6 +27,13 @@ def build_base(seed=11):
                 if x >= X0: c.vline(x, y, 4, mix(col, (24, 14, 34), .38))
                 for _ in range(rng.randint(0, 2)): c.hline(xa + rng.randint(2, max(3, xb - xa - 8)), y + 1, rng.randint(3, 7), mix(col, (24, 14, 34), .10))   # veio da madeira
             x += w
+
+PISO = piso_tabuas
+
+# ------------------------------------------------------------------ cenário-base
+def build_base(seed=11):
+    rng = random.Random(seed); c = C(VW, VH, VOID + (255,))
+    PISO(c, rng)
     c.rect(X0, YF, X1 - X0, 12, VOID + (255,))
     draw_rug(c, 130, 170, 202, 58)                                  # tapete têxtil sob a mesa de convivência
     # trilho de uso: porta -> fogão/mesa (tábuas mais claras pelo gasto)
