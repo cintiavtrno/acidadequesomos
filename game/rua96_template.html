@@ -68,8 +68,10 @@ const CHARATLAS = /*CHARATLAS*/{};
 const SCENE = /*SCENE*/{}, PROPS = /*PROPS*/{};
 let VW = 480; const VH = 270, WORLD_W = SCENE.W, yw = Sim96.yw;
 const cvs = document.getElementById('c'), vctx = cvs.getContext('2d');
-const off = document.createElement('canvas'); off.width = VW; off.height = VH;
-const ctx = off.getContext('2d'); ctx.imageSmoothingEnabled = false; vctx.imageSmoothingEnabled = false;
+// hi-bit: buffer e tela em 3×; todo o desenho segue em coordenadas lógicas (setTransform). ?hi=0 volta ao antigo
+const HI = /*HI96*/null && new URLSearchParams(location.search).get('hi') !== '0', KH = HI ? 3 : 1, HIOFF = /*HIOFF*/{}, FOLHA = /*FOLHA*/{};
+const off = document.createElement('canvas'); off.width = VW * KH; off.height = VH * KH; cvs.width = VW * KH; cvs.height = VH * KH;
+const ctx = off.getContext('2d'); ctx.imageSmoothingEnabled = false; vctx.imageSmoothingEnabled = false; ctx.setTransform(KH, 0, 0, KH, 0, 0);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -135,7 +137,7 @@ function updateHud() {
 }
 function fit() {
   const nv = Math.max(480, Math.min(640, Math.round(VH * innerWidth / Math.max(1, innerHeight))));
-  if (nv !== VW) { VW = nv; cvs.width = VW; off.width = VW; ctx.imageSmoothingEnabled = false; vctx.imageSmoothingEnabled = false; }
+  if (nv !== VW) { VW = nv; cvs.width = VW * KH; off.width = VW * KH; ctx.imageSmoothingEnabled = false; vctx.imageSmoothingEnabled = false; ctx.setTransform(KH, 0, 0, KH, 0, 0); }
   const s = fitDisplay(cvs, VW, VH); $('ui').style.fontSize = Math.max(9, Math.min(17, 3.2 * s + 4.5)) + 'px';
 }
 addEventListener('resize', fit);
@@ -324,15 +326,30 @@ $('dbtn').onclick = () => toggleNotes(); $('pbtn').onclick = () => menuPular(); 
 $('bZm').onclick = () => setZoom(S.zl - 1); $('bZp').onclick = () => setZoom(S.zl + 1); $('bZr').onclick = resetCamera;
 
 // ---------------------------------------------------------------- desenho (mesma ordem de profundidade da rua de 1991)
-function drawProp(spr, x, y, f) { const sp = PROPS[spr]; if (!sp) return; const fr = sp.frames[Math.min(f || 0, sp.frames.length - 1)]; ctx.drawImage(IMG.props, fr[0], fr[1], sp.w, sp.h, Math.round(x - sp.ax), Math.round(y - sp.ay), sp.w, sp.h); }
+function drawProp(spr, x, y, f) { const sp = PROPS[spr]; if (!sp) return;
+  if (HI) { const key = spr + (sp.frames.length > 1 ? '_' + (f || 0) : ''), im = IMG['hi_' + key]; if (im) { const o = HIOFF[key] || [0, 0]; ctx.drawImage(im, Math.round(x - sp.ax) + o[0] / 3, Math.round(y - sp.ay) + o[1] / 3, im.width / 3, im.height / 3); return; } } const fr = sp.frames[Math.min(f || 0, sp.frames.length - 1)]; ctx.drawImage(IMG.props, fr[0], fr[1], sp.w, sp.h, Math.round(x - sp.ax), Math.round(y - sp.ay), sp.w, sp.h); }
+const ANIM_HI = { walk: 'walk', camwalk: 'walk', carrywalk: 'walk', drumwalk: 'walk', drum: 'acao', play: 'acao', sway: 'acao', film: 'acao', sit: 'sit', think: 'sit' };
+function hiChar(who, x, y, anim, dir, t, opt) {
+  const m = HI && FOLHA[who]; if (!m) return false;
+  opt = opt || {}; let a = ANIM_HI[anim] || 'idle'; const d = /left|right|up|down/.test(dir || '') ? dir : 'right';
+  if (a === 'acao' && !m['acao/' + d] && !m['acao/right']) a = 'idle';
+  const fr = m[a + '/' + d] || m[a + '/right'] || m['idle/' + d] || m['idle/down']; if (!fr) return false;
+  let fps = a === 'walk' ? 0 : a === 'sit' ? 1 : a === 'acao' ? 7 : 1.6;
+  if (a === 'walk') { const vel = (CHARATLAS[who + '_side'] && CHARATLAS[who + '_side'].speed_mps || 1.1) * 24, passo = (d === 'left' || d === 'right') ? ((FOLHA._passo || {})[who] || 7) / 3 : 5 / 3; fps = Math.max(5, Math.min(14, vel / passo)); }
+  let k = Math.floor((t || 0) * fps); if (!isFinite(k)) k = 0; const q = fr[((k % fr.length) + fr.length) % fr.length], px = Math.round(x), py = Math.round(y);
+  if (opt.shadow !== false && a !== 'sit') { ctx.fillStyle = 'rgba(18,10,28,0.30)'; ctx.beginPath(); ctx.ellipse(px, py, 6, 1.6, 0, 0, 7); ctx.fill(); }
+  ctx.save(); if (opt.clipBelowY != null) { ctx.beginPath(); ctx.rect(px - 60, py - 200, 120, opt.clipBelowY - py + 200); ctx.clip(); }
+  ctx.drawImage(IMG.folha, q[0], q[1], q[2], q[3], px - q[4] / 3, py - q[5] / 3, q[2] / 3, q[3] / 3); ctx.restore(); return true;
+}
 function drawAtor(a) {
   const sit = a.anim === 'sit' || a.anim === 'play' || a.anim === 'think';
+  if (hiChar(a.who, a.x - S.cam, a.y, a.anim, a.face, a.at, { shadow: !sit && a.camada !== 'wall', clipBelowY: a.camada === 'wall' ? a.y - a.clip : null })) return;
   CharLib.draw(ctx, { who: a.who, persp: 'side', x: a.x - S.cam, y: a.y, anim: a.anim, dir: a.face, t: a.at }, { shadow: !sit && a.camada !== 'wall', clipBelowY: a.camada === 'wall' ? a.y - a.clip : null });
 }
 function render() {
   computeView(); const cam = S.cam;
   ctx.clearRect(0, 0, VW, VH);
-  ctx.drawImage(IMG.world, cam, 0, VW, VH, 0, 0, VW, VH);
+  if (HI && IMG.hi_world) ctx.drawImage(IMG.hi_world, cam * 3, 0, VW * 3, VH * 3, 0, 0, VW, VH); else ctx.drawImage(IMG.world, cam, 0, VW, VH, 0, 0, VW, VH);
   const ents = [];
   for (const it of SCENE.inst) {
     if (it.layer === 'over') continue;
@@ -341,13 +358,13 @@ function render() {
     ents.push({ y, draw: () => drawProp(it.sprite, it.x - cam, y, 0) });
   }
   for (const a of SIM.lista) if (a.camada === 'wall') drawAtor(a); else ents.push({ y: a.y + (a.vies || 0), draw: () => drawAtor(a) });
-  const L = SIM.lia; ents.push({ y: L.y, draw: () => CharLib.draw(ctx, { who: 'lia', persp: 'side6', x: L.x - cam, y: L.y, anim: LS.anim, dir: L.face, t: LS.at }, {}) });
+  const L = SIM.lia; ents.push({ y: L.y, draw: () => hiChar('lia', L.x - cam, L.y, LS.anim, L.face, LS.at, {}) || CharLib.draw(ctx, { who: 'lia', persp: 'side6', x: L.x - cam, y: L.y, anim: LS.anim, dir: L.face, t: LS.at }, {}) });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.draw());
   for (const it of SCENE.inst) if (it.layer === 'over') drawProp(it.sprite, it.x - cam, yw(it.x) + it.sy + .5, 0);
-  ctx.drawImage(IMG.front, cam, 0, VW, VH, 0, 0, VW, VH);
+  if (HI && IMG.hi_front) ctx.drawImage(IMG.hi_front, cam * 3, 0, VW * 3, VH * 3, 0, 0, VW, VH); else ctx.drawImage(IMG.front, cam, 0, VW, VH, 0, 0, VW, VH);
   if (S.ruler) drawRuler(cam);
   if (S.coll) drawColl(cam);
-  vctx.clearRect(0, 0, VW, VH); vctx.drawImage(off, V.sx, V.sy, V.w, V.h, 0, 0, VW, VH);
+  vctx.clearRect(0, 0, VW * KH, VH * KH); vctx.drawImage(off, V.sx * KH, V.sy * KH, V.w * KH, V.h * KH, 0, 0, VW * KH, VH * KH);
 }
 function drawRuler(cam) {
   ctx.save(); ctx.font = '8px monospace'; ctx.textBaseline = 'middle'; const L = SIM.lia, px = Math.round(L.x - cam), py = Math.round(L.y);
