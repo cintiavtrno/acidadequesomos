@@ -5,6 +5,9 @@
   const PAL = (typeof window !== 'undefined' && window.PAL) || {}, TI = PAL.TIMB, CA = PAL.CAL, ST = PAL.STONE, TE = PAL.TELHA, LF = PAL.LEAF, GL = PAL.GLASS, WD = PAL.WOOD, SR = PAL.STRAW, CL = PAL.CLAY, RD = PAL.RED, SK = PAL.SACK, IR = PAL.IRON;
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const shade = (c, f) => { const n = parseInt(c.slice(1), 16), r = Math.min(255, (n >> 16) * f) | 0, g = Math.min(255, (n >> 8 & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return 'rgb(' + r + ',' + g + ',' + b + ')'; };
+  // hi-bit (3×): cenário, copa e objetos de assets/hires/quintal; elenco da folha nova. ?hi=0 volta ao antigo
+  const QHI = typeof window !== 'undefined' && window.QHIOFF && new URLSearchParams(location.search).get('hi') !== '0' ? window.QHIOFF : null, KQ = QHI ? 3 : 1, QF = (typeof window !== 'undefined' && window.QFOLHA) || {};
+  const ANIM_Q = { walk: 'walk' }, FORA_HI = { davi: 1 };
   const SPR = {}; for (const w of ['lia', 'aurea', 'raimundo', 'dandara', 'lucia', 'ze', 'nonato', 'bela', 'cicera', 'junior', 'tonho', 'zefa', 'nena', 'davi', 'rita', 'caio', 'bia', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6']) SPR[w] = [w, 'tq'];
   const COR = { zefa: '#d9534f', nena: '#e8e2d2', davi: '#3b3b44', rita: '#a3566b', caio: '#5a8f3d', bia: '#c0689a' };
   const RAMPA = { F07: IR, F08: SK, F09: TI, F10: ST, F11: CL, F12: TI, F13: TI, M01: TI, M09: TI, M14: TI, M22: CL, M25: TI, M26: TI, M27: SR, F15: ST, F05: TI, F06: TI };
@@ -20,10 +23,11 @@
   const BRICKC = i => PAL.BRICK ? PAL.BRICK[[2, 3, 2, 4][i % 4]] : '#a34f3e';
   class Render {
     constructor(cv, sim, CharLib) {
+      if (QHI) { cv.width = 480 * KQ; cv.height = 270 * KQ; }
       this.cv = cv; this.ctx = cv.getContext('2d'); this.sim = sim; this.CL = CharLib; this.D = sim.D; this.cam = 0; this.t = 0;
       this.ctx.imageSmoothingEnabled = false; this.fig = {};
       this.face = {}; for (const k in this.D.SEATS) { const s = this.D.SEATS[k]; this.face[s[2]] = this.face[s[2]] || sim.seatDir(k); }
-      this.cat = (window.QCAT && window.QCAT.sprites) || {}; this.est = this.compoe(true); this.estN = this.compoe(false); this.copa = CharLib.img.q_copa;
+      this.cat = (window.QCAT && window.QCAT.sprites) || {}; this.est = this.compoe(true); this.estN = this.compoe(false); this.copa = QHI && CharLib.img.qh_copa || CharLib.img.q_copa;
     }
     kids() {
       const CLb = this.CL, a = CLb.atlas.junior_side, im = CLb.img.junior_side; if (!a || !im) return;
@@ -37,10 +41,11 @@
     }
     P(X, Y, Z) { return [sx(X), sy(Y, Z)]; }
     compoe(tema) {
-      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(this.CL.img.q_base, 0, 0);
+      const c = document.createElement('canvas'); c.width = W * KQ; c.height = H * KQ; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(KQ, 0, 0, KQ, 0, 0); g.drawImage(QHI && this.CL.img.qh_base || this.CL.img.q_base, 0, 0, W, H);
       for (const k in this.cat) if (tema && this.cat[k].layer === 'parede') this.spr(g, k); return c;
     }
-    spr(g, id) { const s = this.cat[id]; if (!s) return false; const im = this.CL.img['q_' + s.folha.replace('.png', '')], r = s.rect; g.drawImage(im, r[0], r[1], r[2], r[3], s.pos_px[0], s.pos_px[1], r[2], r[3]); return true; }
+    spr(g, id) { const s = this.cat[id]; if (!s) return false;
+      const hi = QHI && this.CL.img['qh_' + id]; if (hi) { const o = QHI[id] || [0, 0]; g.drawImage(hi, s.pos_px[0] + o[0] / 3, s.pos_px[1] + o[1] / 3, hi.width / 3, hi.height / 3); return true; } const im = this.CL.img['q_' + s.folha.replace('.png', '')], r = s.rect; g.drawImage(im, r[0], r[1], r[2], r[3], s.pos_px[0], s.pos_px[1], r[2], r[3]); return true; }
     buildStatic() {
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), D = this.D, R = rng(11), P = (X, Y, Z) => this.P(X, Y, Z);
       const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -190,6 +195,13 @@
     ent(g, e, alpha) {
       const sp = SPR[e.id], k = e.state === 'sentado' ? this.keySeat(e) : 0;
       let px = Math.round(sx(e.x)), py = Math.round(sy(e.y, e.state === 'sentado' && !e.chao ? 0.0 : 0)) + (e.state === 'sentado' && !e.chao ? 3 : 0);
+      if (sp && !sp[2] && QHI && QF[sp[0]] && !FORA_HI[sp[0]]) {
+        const m = QF[sp[0]], an = e.state === 'sentado' ? 'sit' : (ANIM_Q[e.anim] || 'idle'), d = e.face || 'down';
+        const fr = m[an + '/' + d] || m[an + '/' + d.split('_')[0]] || m['idle/' + d] || m['idle/down'];
+        if (fr) { const fps = an === 'walk' ? 9 : an === 'sit' ? 1 : 1.6, k = Math.floor((this.t + e.x) * fps), q = fr[((k % fr.length) + fr.length) % fr.length];
+          g.save(); g.globalAlpha = alpha; if (e.state !== 'sentado') { g.fillStyle = 'rgba(18,10,28,0.30)'; g.beginPath(); g.ellipse(px, py, 6, 1.6, 0, 0, 7); g.fill(); }
+          g.drawImage(this.CL.img.qh_folha, q[0], q[1], q[2], q[3], px - q[4] / 3, py - q[5] / 3, q[2] / 3, q[3] / 3); g.restore(); return; }
+      }
       if (sp) {
         const a = this.CL.atlas[sp[0] + '_' + sp[1]]; if (!a) return this.figura(g, e, px, py, alpha);
         const dir = sp[1] === 'tq' ? (e.face || 'down') : (/left/.test(e.face) ? 'left' : /right/.test(e.face) ? 'right' : /up/.test(e.face) ? 'up' : 'down');
@@ -203,7 +215,7 @@
       // câmera: mola amortecida em número fracionário; o recorte usa a parte inteira e a fração vira deslocamento em subpixel na exibição (fitSub)
       const cs = this.cs || (this.cs = { vx: sx(L.x), vy: 0 }), dtc = dt || 0.016; Cam.follow(cs, Math.round(sx(L.x)), 0, dtc, { lead: 10 });
       const camF = Math.max(0, Math.min(W - 480, cs.vx - 240)); this.camF = camF; this.cam = Math.floor(camF); if (window.fitSub) { window.fitSub.x = camF - this.cam; window.fitSub.y = 0; }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#120d10'; g.fillRect(0, 0, 480, 270); g.save(); g.translate(-this.cam, 0); g.drawImage(this.sim.normal ? this.estN : this.est, 0, 0);
+      g.setTransform(KQ, 0, 0, KQ, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#120d10'; g.fillRect(0, 0, 480, 270); g.save(); g.translate(-this.cam, 0); g.drawImage(this.sim.normal ? this.estN : this.est, 0, 0, W, H);
       const lista = [];
       for (const o of Object.values(sim.OB)) { if (/^F0[1-4]$/.test(o.id)) continue; lista.push([o.y + o.d, 0, o]); }
       for (const s of sim.IT) { if (s.id === 'E01') continue; if (sim.normal && (/^E/.test(s.id) || /^(F08|F09|F12|M01|M27)$/.test(s.sup))) continue; if (['E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09', 'E02', 'E10', 'E11'].includes(s.id) && !sim.toalha) continue; if (s.id === 'M27') continue; if (s.sup === 'M27' && sim.fasen !== 'C' && sim.fasen !== 'D') continue; const so = sim.OB[s.sup]; lista.push([so ? so.y + so.d + 0.002 + s.y * 1e-4 : s.y + s.d + 0.002, 1, s]); }
@@ -221,9 +233,9 @@
       // vapor do panelão e cheiro de dendê (partículas leves)
       for (let i = 0; i < 4; i++) { const ph = (this.t * .5 + i * .25) % 1, x = sx(3.75) + Math.sin(this.t * 2 + i * 2) * 3, y = sy(1.2, 0.95) - ph * 22; g.fillStyle = 'rgba(245,245,240,' + (0.35 * (1 - ph)).toFixed(2) + ')'; g.fillRect(x | 0, y | 0, 3, 2); }
       // copa: translúcida (recorte) só onde cobre cabeças
-      const c = this.copaTmp || (this.copaTmp = document.createElement('canvas')); c.width = W; c.height = H; const cg = c.getContext('2d'); cg.drawImage(this.copa, 0, 0); cg.globalCompositeOperation = 'destination-out';
+      const c = this.copaTmp || (this.copaTmp = document.createElement('canvas')); c.width = W * KQ; c.height = H * KQ; const cg = c.getContext('2d'); cg.setTransform(KQ, 0, 0, KQ, 0, 0); cg.imageSmoothingEnabled = false; cg.drawImage(this.copa, 0, 0, W, H); cg.globalCompositeOperation = 'destination-out';
       for (const [hx, hy] of heads) if (hx > 490 && hx < 642 && hy < 118) { const gr = cg.createRadialGradient(hx, hy + 8, 6, hx, hy + 8, 22); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cg.fillStyle = gr; cg.fillRect(hx - 24, hy - 14, 48, 44); }
-      g.drawImage(c, 0, 0); g.restore();
+      g.drawImage(c, 0, 0, W, H); g.restore();
     }
     toalha(g) {
       if (this.spr(g, 'E01')) return;
