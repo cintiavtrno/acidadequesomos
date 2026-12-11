@@ -139,3 +139,21 @@ html.sv #cad { right: 0 !important; top: 5.4em !important; bottom: 0; width: 36%
 html.sv #cad h3 { font: 700 1.6em/1 'DM', system-ui, sans-serif !important; color: #fff !important; letter-spacing: -.02em; margin-bottom: .8em !important; }
 html.sv #cad .it b { color: #fff !important; }
 html.sv #pular.some { visibility: hidden; }
+
+/* ============================================================== rua de 1996 (página própria, sem a faixa do shell) */
+html.sv-96 .pill { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+html.sv-96 #clock { left: 1.95% !important; top: 1.1em !important; font: 400 1em/1.2 'DM', system-ui, sans-serif !important; }
+html.sv-96 #clock b { display: block; font-size: 2.6em; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+html.sv-96 #clock span { color: rgba(255,255,255,.8); }
+html.sv-96 #mis { right: 1.95% !important; top: 1.1em !important; max-width: 30% !important; padding: .9em 1.1em !important; background: var(--sv-vidro) !important; -webkit-backdrop-filter: var(--sv-blur) !important; backdrop-filter: var(--sv-blur) !important; text-shadow: none; }
+html.sv-96 #mis b { color: #fff !important; font-weight: 700; } html.sv-96 #mis .m { margin-top: .55em !important; }
+html.sv-96 #mis .m.ok { color: rgba(255,255,255,.45) !important; } html.sv-96 #mis .m small { color: var(--sv-apag) !important; }
+html.sv-96 #pbtn { left: 1.95% !important; bottom: 1.3em !important; font: 500 1em 'DM', system-ui, sans-serif !important; padding: 0 !important; }
+html.sv-96 #pbtn:hover { color: var(--sv-verm) !important; background: none !important; }
+html.sv-96 #notes.modal, html.sv-96 #fimcard.modal { background: rgba(10, 12, 18, .78) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 3em 1.95% 2.5em 19% !important; overflow: auto !important; font-size: 1em !important; line-height: 1.5 !important; }
+html.sv-96 #notes h4, html.sv-96 #fimcard h4 { color: var(--sv-apag) !important; }
+html.sv-96 #notes .hip, html.sv-96 #fimcard .hip { color: rgba(255,255,255,.72) !important; }
+html.sv-96 #fimcard .btns button { background: none !important; border: 0 !important; color: #fff !important; font: 700 1em 'DM', system-ui, sans-serif !important; padding: .2em 0 !important; }
+html.sv-96 #fimcard .btns button:hover { color: var(--sv-verm) !important; }
+html.sv-96 #hint .k { border: 0 !important; color: var(--sv-verm); font-weight: 700; }
+html.sv-96 body { background: #0a0c12 !important; }
