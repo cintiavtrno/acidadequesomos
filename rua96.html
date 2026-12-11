@@ -159,9 +159,10 @@
     g.imageSmoothingEnabled = false; g.clearRect(0, 0, tw, th);
     if (window.fitBackdrop) window.fitBackdrop(g, k, tw, th);
     const sx = Math.max(0, Math.round(window.fitSub.x * k)), sy = Math.max(0, Math.round(window.fitSub.y * k));
-    g.drawImage(src, 0, 0, VWr, VHr, -sx, -sy, tw, th);
-    if (sx > 0) g.drawImage(src, VWr - 1, 0, 1, VHr, tw - sx, -sy, sx, th);      // borda que o deslocamento descobre: repete a última coluna/linha
-    if (sy > 0) g.drawImage(src, 0, VHr - 1, VWr, 1, -sx, th - sy, tw, sy);
+    const SW = src.width, SH = src.height; g.imageSmoothingEnabled = tw < SW; g.imageSmoothingQuality = 'high';      // em modo hi-bit a fonte é 3× a lógica; janela menor que a fonte reduz suave
+    g.drawImage(src, 0, 0, SW, SH, -sx, -sy, tw, th);
+    if (sx > 0) g.drawImage(src, SW - 1, 0, 1, SH, tw - sx, -sy, sx, th);      // borda que o deslocamento descobre: repete a última coluna/linha
+    if (sy > 0) g.drawImage(src, 0, SH - 1, SW, 1, -sx, th - sy, tw, sy);
     if (inter) { dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high'; dctx.drawImage(inter, 0, 0, W, H); }
   }
   window.fitDisplay = function (cv, VW, VH) {
@@ -174,9 +175,10 @@
       cv.parentNode.insertBefore(disp, cv); requestAnimationFrame(blit);
     }
     VWr = VW; VHr = VH; W = Math.max(1, Math.round(cw * dpr)); H = Math.max(1, Math.round(ch * dpr)); if (LEVE && W > VW * 2) { W = VW * 2; H = VH * 2; } disp.width = W; disp.height = H; disp.style.width = cw + 'px'; disp.style.height = ch + 'px';
-    n = Math.min(8, Math.max(1, Math.ceil(W / VW)));
-    if (W === VW * n && H === VH * n || n === 1 && W <= VW) inter = null;
-    else { inter = inter || document.createElement('canvas'); iw = VW * n; ih = VH * n; inter.width = iw; inter.height = ih; ictx = inter.getContext('2d'); }
+    const SW = cv.width, SH = cv.height;      // pixels reais da fonte (480 lógicos = 1440 no modo hi-bit)
+    n = Math.min(8, Math.max(1, Math.ceil(W / SW)));
+    if (W === SW * n && H === SH * n || n === 1 && W <= SW) inter = null;
+    else { inter = inter || document.createElement('canvas'); iw = SW * n; ih = SH * n; inter.width = iw; inter.height = ih; ictx = inter.getContext('2d'); }
     return s;
   };
 
