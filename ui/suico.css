@@ -1,0 +1,141 @@
+/* Interface "suíço translúcido" — vale para o shell (index.html) e para todos os ambientes (rua, padaria, casa, quintal).
+   Grade suíça dentro de vidro escuro; tipografia DM Sans; o vermelho só em número, tecla e texto ativo.
+   Nada de linhas, réguas ou caixas com contorno: a separação vem do espaço e do peso da letra.
+   Os ambientes carregam este arquivo por <link> (o srcdoc usa o endereço do index.html como base). */
+@font-face { font-family: 'DM'; src: url(dmsans.woff) format('woff'); font-weight: 100 1000; font-display: swap; }
+:root { --sv-verm: #ff4a3d; --sv-vidro: rgba(10, 12, 18, .52); --sv-vidro-f: rgba(10, 12, 18, .66); --sv-blur: blur(12px); --sv-tinta: #fff; --sv-apag: rgba(255, 255, 255, .58); }
+
+/* ============================================================== shell: faixa do alto */
+#faixa { position: fixed; left: 0; right: 0; top: 0; z-index: 3; height: 5.4vw; max-height: 78px; min-height: 46px; display: grid;
+  grid-template-columns: 13.2% 27% 1fr 13%; align-items: center; padding: 0 1.95%; box-sizing: border-box; color: var(--sv-tinta);
+  background: var(--sv-vidro); -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); font-family: 'DM', system-ui, sans-serif; pointer-events: none; }
+#faixa .h { font-size: min(3.2vw, 46px); font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+#faixa .h small { font-size: min(.85vw, 12px); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sv-verm); margin-left: .8em; vertical-align: middle; }
+#faixa .s { font-size: min(.98vw, 14px); line-height: 1.3; overflow: hidden; }
+#faixa .s .apag { color: var(--sv-apag); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#faixa .horas { display: flex; justify-content: space-between; margin: 0 4% 0 3%; font-size: min(.98vw, 14px); font-variant-numeric: tabular-nums; }
+#faixa .horas span { opacity: .3; } #faixa .horas span.p { opacity: .85; } #faixa .horas span.ag { opacity: 1; color: var(--sv-verm); font-weight: 700; }
+#faixa .n { text-align: right; font-size: min(.98vw, 14px); }
+#faixa .n b { font-size: min(2.1vw, 30px); font-weight: 700; letter-spacing: -.03em; margin-right: .2em; transition: color .4s; }
+#faixa .n.subiu b { color: var(--sv-verm); }
+html.sv #chip { position: static !important; display: block; transform: none !important; background: none !important; padding: 0 !important; overflow: hidden; text-overflow: ellipsis;
+  font: 400 min(.98vw, 14px)/1.3 'DM', system-ui, sans-serif !important; color: var(--sv-apag) !important; pointer-events: auto; white-space: nowrap; }
+html.sv #chip b { color: var(--sv-apag); font-weight: 400; }
+html.sv #chip .ok { color: var(--sv-tinta); }
+html.sv #chip button { background: none !important; color: var(--sv-verm) !important; font: 700 1em 'DM', system-ui, sans-serif !important; padding: 0 !important; margin: 0 0 0 1em !important; border-radius: 0 !important; }
+html.sv #chip button:hover { color: #fff !important; }
+html.sv #pular { left: 1.95% !important; bottom: 1.6vw !important; background: none !important; font: 500 min(.98vw, 14px) 'DM', system-ui, sans-serif !important; color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.55); padding: 0 !important; }
+html.sv #pular::after { content: ' ▸'; color: var(--sv-verm); font-weight: 700; }
+html.sv #pular:hover { color: var(--sv-verm) !important; }
+
+/* telas do shell: abertura do ano, anoitecer, Pular, fim de fase */
+html.sv #hist { background: rgba(10, 12, 18, .7) !important; -webkit-backdrop-filter: blur(5px) brightness(.8); backdrop-filter: blur(5px) brightness(.8); color: #fff !important;
+  font: 400 min(1.25vw, 18px)/1.5 'DM', system-ui, sans-serif !important; padding: 7vw 1.95% 4vw 19% !important; align-items: flex-start !important; }
+html.sv #hist .card { background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 46em !important; border-radius: 0 !important; }
+html.sv #hist .ano { font: 600 min(.85vw, 12px)/1 'DM', system-ui, sans-serif !important; letter-spacing: .16em !important; color: var(--sv-apag) !important; }
+html.sv #hist h1 { font: 700 min(3.8vw, 54px)/1.02 'DM', system-ui, sans-serif !important; letter-spacing: -.035em; color: #fff !important; margin: .3em 0 .55em !important; }
+html.sv #hist h3 { font: 600 min(.85vw, 12px)/1 'DM', system-ui, sans-serif !important; letter-spacing: .16em !important; color: var(--sv-apag) !important; margin: 1.8em 0 .6em !important; }
+html.sv #hist p, html.sv #hist li { color: rgba(255,255,255,.86); } html.sv #hist ul { padding-left: 1.1em; }
+html.sv #hist kbd { background: none !important; color: var(--sv-verm) !important; font: 700 .9em 'DM', system-ui, sans-serif !important; padding: 0 .15em !important; }
+html.sv #hist .card { counter-reset: op; }
+html.sv #hist button { counter-increment: op; display: inline-grid; grid-template-columns: auto; text-align: left; background: none !important; color: #fff !important; border-radius: 0 !important;
+  font: 700 min(1.5vw, 21px)/1.2 'DM', system-ui, sans-serif !important; padding: 0 !important; margin: 2em 3em 0 0 !important; opacity: .55; vertical-align: top; outline: none !important; }
+html.sv #hist button::before { content: counter(op, decimal-leading-zero); display: block; font-size: 2.4em; letter-spacing: -.04em; line-height: 1; margin-bottom: .2em; }
+html.sv #hist button:only-of-type { opacity: 1; } html.sv #hist button:only-of-type::before { display: none; } html.sv #hist button:only-of-type::after { content: ' ▸'; color: var(--sv-verm); }
+html.sv #hist button:hover, html.sv #hist button:focus { opacity: 1; } html.sv #hist button:hover::before, html.sv #hist button:focus::before { color: var(--sv-verm); }
+html.sv #hist button.op { display: inline-grid !important; width: 15em !important; margin: 2.2em 2.6em 0 0 !important; }
+html.sv #hist button small, html.sv #hist .op small, html.sv #hist .op.alt small { color: rgba(255,255,255,.7) !important; font: 400 .7em/1.4 'DM', system-ui, sans-serif !important; margin-top: .4em !important; }
+html.sv #fade { font: 700 min(3.8vw, 54px)/1 'DM', system-ui, sans-serif !important; letter-spacing: -.035em; color: #fff !important; }
+html.sv #fade small { font: 600 min(.85vw, 12px)/1 'DM', system-ui, sans-serif !important; letter-spacing: .16em; color: var(--sv-apag) !important; }
+html.sv #boot { font: 500 16px 'DM', system-ui, sans-serif !important; color: var(--sv-apag) !important; }
+
+/* ============================================================== ambientes (rua, padaria, casa) */
+/* dentro do mundo a faixa do shell mostra hora, lugar e anotações: some o relógio e o painel de cada ambiente; some a barra de ajuda */
+html.sv-mundo #clock, html.sv-mundo #objs, html.sv-mundo #hud { display: none !important; }
+html.sv #ui, html.sv .modal, html.sv #dlg { font-family: 'DM', system-ui, sans-serif !important; }
+html.sv .k { background: none !important; border: 0 !important; color: var(--sv-verm) !important; font-weight: 700 !important; padding: 0 !important; }
+
+/* convite (E falar com…), anotações (B) e a frase da Lia */
+html.sv #hint { background: var(--sv-vidro) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: #fff !important; padding: .55em 1em !important; bottom: 1.3em !important; font-size: 1.05em; }
+html.sv #hint .k { margin-right: .35em; }
+html.sv #dbtn { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff !important; right: 1.95% !important; bottom: 1.3em !important; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+html.sv #dbtn .k { margin-left: .35em; }
+html.sv #note { background: var(--sv-vidro) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: #fff !important; padding: .7em 1.1em !important; font-size: 1.08em; }
+html.sv-mundo #toasts { left: auto !important; right: 0 !important; top: 5.6em !important; align-items: stretch !important; width: 30% !important; max-width: none !important; gap: .4em !important; }
+html.sv .toast { background: var(--sv-vidro) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: #fff !important; padding: .8em 1.4em .85em 1.2em !important; line-height: 1.38; }
+html.sv .toast b { display: block; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; color: var(--sv-apag) !important; font-weight: 600; margin-bottom: .2em; }
+html.sv .toast.kp b { color: var(--sv-verm) !important; }
+
+/* falas sobre as cabeças */
+html.sv .bub { background: var(--sv-vidro-f) !important; border-radius: 0 !important; font-family: 'DM', system-ui, sans-serif !important; box-shadow: none !important; }
+html.sv .bub:after { display: none !important; }
+
+/* conversa: faixa de vidro de ponta a ponta embaixo, em três colunas (quem · o que se diz · o que responder) */
+html.sv #dlg { left: 0 !important; right: 0 !important; bottom: 0 !important; transform: none !important; width: auto !important; max-width: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  background: var(--sv-vidro-f) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); padding: 1.6em 1.95% 1.5em !important; color: #fff !important;
+  grid-template-columns: 13.2% 1fr 32%; column-gap: 2.8%; align-items: start; font-size: 1.05em; }
+html.sv #dlg[style*="block"], html.sv #dlg.on { display: grid !important; }
+html.sv #dlg h3 { grid-column: 1; grid-row: 1 / span 40; display: block !important; margin: 0 !important; font: 700 1em/1.3 'DM', system-ui, sans-serif !important; }
+html.sv #dlg h3 span { color: #fff !important; display: block; } html.sv #dlg h3 small { display: block; font: 400 .85em/1.3 'DM', system-ui, sans-serif !important; color: var(--sv-apag) !important; }
+html.sv #dlg .line { grid-column: 2; font: 400 1.22em/1.42 'DM', system-ui, sans-serif !important; margin: 0 0 .5em !important; }
+html.sv #dlg .line .q { color: var(--sv-apag) !important; font-weight: 400 !important; font-size: .82em; display: block; }
+html.sv #dlg .line.nota, html.sv #dlg .nota { color: var(--sv-apag) !important; font-style: italic; font-size: 1em; }
+html.sv #dlg .rev { color: var(--sv-apag) !important; font-style: normal; }
+html.sv #dlg .opts { grid-column: 3; grid-row: 1 / span 40; display: flex !important; flex-direction: column; gap: .5em !important; margin: 0 !important; }
+html.sv #dlg .opts button, html.sv #dlg button { background: none !important; border: 0 !important; border-radius: 0 !important; color: #fff !important; text-align: left; padding: 0 !important;
+  font: 400 1em/1.3 'DM', system-ui, sans-serif !important; opacity: .62; cursor: pointer; box-shadow: none !important; }
+html.sv #dlg .opts button::first-letter { color: var(--sv-verm); font-weight: 700; }
+html.sv #dlg .opts button:hover:not(:disabled), html.sv #dlg .opts button:focus { opacity: 1; background: none !important; }
+html.sv #dlg .opts button:disabled { opacity: .28; }
+html.sv #dlg .opts .why, html.sv #dlg .adv { color: var(--sv-apag) !important; font-size: .8em; }
+html.sv #dlg.cena { top: auto !important; bottom: 0 !important; }
+
+/* caderninho, mesa de dominó e resumo do dia: tela inteira de vidro, texto em grade */
+html.sv .modal { inset: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fff !important; text-shadow: none !important;
+  background: rgba(10, 12, 18, .74) !important; background-image: none !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  padding: 6.5em 1.95% 3em 17.5% !important; line-height: 1.45 !important; font-size: 1.05em; }
+html.sv .modal::before, html.sv .modal::after { display: none !important; }
+html.sv .modal h2 { display: flex !important; justify-content: space-between; align-items: baseline; font: 700 2.3em/1 'DM', system-ui, sans-serif !important; letter-spacing: -.03em; color: #fff !important; margin: 0 0 .5em !important; border: 0 !important; max-width: 34em; }
+html.sv .modal h2 .x, html.sv .modal .x { font: 500 .38em 'DM', system-ui, sans-serif !important; letter-spacing: 0; background: none !important; border: 0 !important; color: #fff !important; cursor: pointer; }
+html.sv .modal h4 { font: 600 .78em/1 'DM', system-ui, sans-serif !important; letter-spacing: .16em; text-transform: uppercase; color: var(--sv-apag) !important; margin: 2em 0 .7em !important; border: 0 !important; }
+html.sv .modal .sub { color: var(--sv-apag) !important; max-width: 42em; }
+html.sv .modal .kp { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; margin: 0 0 .8em !important; max-width: 40em; color: rgba(255,255,255,.86); }
+html.sv .modal .kp b { color: #fff !important; display: block; }
+html.sv .modal .kp.hip { color: rgba(255,255,255,.72); }
+html.sv .modal .rev { color: var(--sv-apag) !important; font-size: .8em; }
+html.sv .modal button, html.sv .modal .btn { background: none !important; border: 0 !important; border-radius: 0 !important; color: #fff !important; font: 700 1em 'DM', system-ui, sans-serif !important; padding: .2em 0 !important; margin-right: 1.4em; cursor: pointer; opacity: .7; }
+html.sv .modal button:hover { opacity: 1; color: var(--sv-verm) !important; }
+
+/* caderno da padaria e da casa: o caderno de papel vira as mesmas duas colunas de vidro */
+html.sv #diary.modal { padding: 5.8em 1.95% 2.5em !important; overflow: hidden !important; }
+html.sv #diary .nb { filter: none !important; font-family: 'DM', system-ui, sans-serif !important; font-size: 1.05em !important; line-height: 1.45 !important; column-gap: 4%; max-width: none !important; grid-template-columns: 1fr 1fr !important; padding-left: 15.5%; }
+html.sv #diary .pg { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; color: #fff !important; }
+html.sv #diary .pg::before { display: none !important; } html.sv #diary .pg::after { color: var(--sv-apag) !important; text-align: left !important; }
+html.sv #diary h1 { font: 700 2.3em/1 'DM', system-ui, sans-serif !important; letter-spacing: -.03em; color: #fff !important; margin-bottom: .4em !important; }
+html.sv #diary h4 { font: 600 .78em/1 'DM', system-ui, sans-serif !important; letter-spacing: .16em; text-transform: uppercase; color: var(--sv-apag) !important; margin: 1.8em 0 .7em !important; }
+html.sv #diary .it { color: rgba(255,255,255,.86); margin-bottom: .8em !important; } html.sv #diary .it b { color: #fff; }
+html.sv #diary .pen { background: none !important; padding: 0 !important; }
+html.sv #diary .cnt, html.sv #diary .marg { color: var(--sv-verm) !important; font-family: 'DM', system-ui, sans-serif !important; }
+html.sv #diary .sub, html.sv #diary .dica, html.sv #diary .vazio, html.sv #diary .rev { color: var(--sv-apag) !important; font-family: 'DM', system-ui, sans-serif !important; transform: none !important; }
+html.sv #diary .tabs { position: absolute !important; left: 1.95% !important; right: auto !important; top: 5.8em !important; gap: .2em !important; }
+html.sv #diary .tab { writing-mode: horizontal-tb !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; color: #fff !important; opacity: .5; padding: .3em 0 !important; font: 500 1em 'DM', system-ui, sans-serif !important; transform: none !important; }
+html.sv #diary .tab.on { opacity: 1; color: var(--sv-verm) !important; }
+html.sv #diary .flip { color: #fff !important; font-family: 'DM', system-ui, sans-serif !important; }
+html.sv #diary .close { top: auto !important; bottom: 1.3em !important; right: 1.95% !important; color: #fff !important; font: 500 1em 'DM', system-ui, sans-serif !important; }
+html.sv #daycard.modal h2 { font: 700 2.3em/1 'DM', system-ui, sans-serif !important; color: #fff !important; }
+html.sv #daycard h4 { color: var(--sv-apag) !important; font-family: 'DM', system-ui, sans-serif !important; }
+html.sv #daycard .x { color: #fff !important; font-family: 'DM', system-ui, sans-serif !important; }
+
+/* ============================================================== quintal */
+html.sv-mundo #w #clock { display: none !important; }
+html.sv #prompt { background: var(--sv-vidro) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); border-radius: 0 !important; font-family: 'DM', system-ui, sans-serif !important; color: #fff; padding: .55em 1em !important; }
+html.sv #toast { background: var(--sv-vidro) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); border-radius: 0 !important; font-family: 'DM', system-ui, sans-serif !important; padding: .8em 1.4em !important; top: 5.6em !important; right: 0 !important; }
+html.sv #fala { background: var(--sv-vidro-f) !important; -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); color: #fff !important; border-radius: 0 !important; font: 400 1.1em/1.4 'DM', system-ui, sans-serif !important; }
+html.sv #cad { right: 0 !important; top: 5.4em !important; bottom: 0; width: 36% !important; max-height: none !important; border: 0 !important; border-radius: 0 !important; background: var(--sv-vidro-f) !important;
+  -webkit-backdrop-filter: var(--sv-blur); backdrop-filter: var(--sv-blur); padding: 1.6em 1.6em 2em !important; font: 400 .95em/1.45 'DM', system-ui, sans-serif !important; color: rgba(255,255,255,.86); }
+html.sv #cad h3 { font: 700 1.6em/1 'DM', system-ui, sans-serif !important; color: #fff !important; letter-spacing: -.02em; margin-bottom: .8em !important; }
+html.sv #cad .it b { color: #fff !important; }
+html.sv #pular.some { visibility: hidden; }
