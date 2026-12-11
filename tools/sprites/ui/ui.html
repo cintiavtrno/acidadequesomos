@@ -1,0 +1,61 @@
+<div id="ui">
+  <div id="regua" style="position:absolute">
+    <div class="ciano fundo"></div>
+    <div class="linha" id="rlinha"><div class="feito" id="rfeito"></div><div class="agora" id="ragora"></div></div>
+    <div class="legenda"><b>1991</b> · dia 1 de 4 · a rua ainda tem o que contar</div>
+  </div>
+
+  <div id="prancha" class="ciano"><div class="hora" id="hora">07:00</div><div class="onde"><b>Padaria</b>dia 1 de 4</div></div>
+
+  <div id="lotes" class="ciano"><div class="t">Anotações <b id="nlotes">0</b>/10</div><div class="q" id="qlotes"></div></div>
+
+  <div class="atalho" id="at-pular" style="position:absolute"><span class="tecla">P</span> pular</div>
+  <div class="atalho" id="at-cad" style="position:absolute">caderninho <span class="tecla">B</span></div>
+
+  <div id="fala" class="ciano">
+    <div class="cota"><span>Vó Áurea</span><span class="fio"></span><small>padaria · balcão</small></div>
+    <div class="texto" id="ftexto"></div>
+    <ol id="fops"></ol>
+    <div class="rodape"><span><span class="tecla">↑</span><span class="tecla">↓</span> escolher</span><span><span class="tecla">E</span> responder</span><span><span class="tecla">Esc</span> sair da conversa</span></div>
+  </div>
+
+  <div id="tela" class="ciano">
+    <svg class="norte" viewBox="0 0 70 90" fill="none" stroke="#eaf3f8" stroke-width="1.2"><circle cx="35" cy="52" r="26"/><path d="M35 12 L44 52 L35 46 L26 52 Z" fill="#eaf3f8"/><path d="M35 92 L35 78 M9 52 L1 52 M61 52 L69 52"/><text x="35" y="9" fill="#eaf3f8" stroke="none" font-family="Plex Mono" font-size="10" text-anchor="middle">N</text></svg>
+    <svg class="planta" viewBox="0 0 470 360" fill="none" stroke="#eaf3f8" stroke-width="1">
+      <path d="M10 40 L300 20 L460 60 L450 120 L20 140 Z" stroke-dasharray="0"/>
+      <path d="M20 140 L450 120" stroke-width="2"/>
+      <path d="M22 175 L455 160 L440 330 L35 340 Z"/>
+      <g stroke-width=".8">
+        <path d="M70 37 L78 137 M130 33 L134 134 M185 29 L186 132 M240 25 L240 129 M300 20 L298 126 M365 38 L362 123 M415 49 L410 121"/>
+        <path d="M95 172 L100 338 M160 170 L160 337 M228 167 L225 336 M290 165 L288 334 M350 163 L345 333 M400 161 L395 332"/>
+      </g>
+      <path d="M160 170 L228 167 L225 336 L160 337 Z" fill="url(#hach)" stroke-width="1.6"/>
+      <defs><pattern id="hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#eaf3f8" stroke-width="1"/></pattern></defs>
+      <path d="M10 157 L465 140" stroke-dasharray="2 5" opacity=".6"/>
+      <text x="200" y="152">LARGO / CALÇADA</text>
+      <text x="166" y="255">PADARIA</text><text x="166" y="266">LOTE 14</text>
+      <text x="30" y="355">N.º 10 · 12 · 14 · 16 · 18 · 20 — QUADRA EM LEVANTAMENTO</text>
+      <path d="M440 345 L440 352 L380 352 L380 345 M410 352 L410 348" opacity=".8"/><text x="384" y="345">10 m</text>
+    </svg>
+    <div class="miolo">
+      <div class="ano">Pular · dia 1 de 4 · 1991</div>
+      <h1>Seguir sem descobrir tudo</h1>
+      <p>O caderninho guarda o que você já anotou, e o que a rua viu continua valendo no ano seguinte.</p>
+      <div class="quadra" id="quadra"></div>
+    </div>
+    <div class="dica"><span><span class="tecla">←</span><span class="tecla">→</span> escolher o lote</span><span><span class="tecla">E</span> confirmar</span><span><span class="tecla">Esc</span> voltar</span></div>
+    <div class="selo-prancha">
+      <div class="w">Programa de Recuperação do Centro Histórico</div>
+      <div>Quadra<em>Pelourinho, Salvador</em></div><div>Folha<em>01 de 04</em></div>
+      <div>Levantamento<em>a rua, pela Lia</em></div><div>Escala<em>1 : 1, gente</em></div>
+    </div>
+  </div>
+
+  <div id="caderno">
+    <div class="espiral"></div><div class="fita"></div>
+    <div class="fechar">fechar (Esc)</div>
+    <h2>Anotações da rua</h2>
+    <div class="sub">dia 1 · o que eu ouvi e vi</div>
+    <div id="cnotas"></div>
+  </div>
+</div>

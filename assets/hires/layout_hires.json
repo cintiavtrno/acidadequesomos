@@ -1,0 +1,65 @@
+{
+ "scale": 3,
+ "props": [
+  {
+   "name": "counter",
+   "x": 216,
+   "y": 384,
+   "base": 555
+  },
+  {
+   "name": "chair_a_back",
+   "x": 918,
+   "y": 474,
+   "base": 558
+  },
+  {
+   "name": "chair_b_back",
+   "x": 1110,
+   "y": 528,
+   "base": 612
+  },
+  {
+   "name": "table_a",
+   "x": 900,
+   "y": 510,
+   "base": 585
+  },
+  {
+   "name": "table_b",
+   "x": 1092,
+   "y": 564,
+   "base": 639
+  },
+  {
+   "name": "chair_a_l",
+   "x": 861,
+   "y": 510,
+   "base": 594
+  },
+  {
+   "name": "chair_a_r",
+   "x": 975,
+   "y": 510,
+   "base": 594
+  },
+  {
+   "name": "chair_b_l",
+   "x": 1053,
+   "y": 564,
+   "base": 648
+  },
+  {
+   "name": "chair_b_f",
+   "x": 1110,
+   "y": 618,
+   "base": 687
+  },
+  {
+   "name": "aparador",
+   "x": 222,
+   "y": 522,
+   "base": 705
+  }
+ ]
+}

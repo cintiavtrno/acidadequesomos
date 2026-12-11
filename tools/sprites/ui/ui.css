@@ -1,0 +1,145 @@
+/* Interface "planta": a camada do Programa desenhada como cópia heliográfica (cianotipia) sobre a rua viva.
+   Nada de caixa com contorno: os painéis são recortes de papel azul com grade, marcas de corte nos cantos e régua.
+   O caderninho da Lia fica de fora dessa linguagem: é papel quadriculado escrito à mão. */
+#stage { position: relative; width: min(96vw, 1440px); aspect-ratio: 16 / 9; container-type: inline-size; }
+#stage canvas { width: 100%; height: 100%; display: block; }
+#ui {
+  --azul: #173f66; --azul-f: #0f2c4a; --tinta: #eaf3f8; --tinta-2: #a9c3d6; --grade: rgba(234, 243, 248, .075);
+  --carimbo: #d4553c; --u: calc(100cqw / 1440);
+  position: absolute; inset: 0; pointer-events: none; color: var(--tinta);
+  font: 400 calc(19 * var(--u)) / 1.42 'Plex Cond', system-ui, sans-serif;
+}
+#ui .mono { font-family: 'Plex Mono', ui-monospace, monospace; letter-spacing: .04em; }
+
+/* papel de cianotipia: azul com grade de 12 px e grade maior de 60 px, fibra leve */
+.ciano {
+  background:
+    linear-gradient(var(--grade) 1px, transparent 1px) 0 0 / calc(12 * var(--u)) calc(12 * var(--u)),
+    linear-gradient(90deg, var(--grade) 1px, transparent 1px) 0 0 / calc(12 * var(--u)) calc(12 * var(--u)),
+    linear-gradient(rgba(234, 243, 248, .13) 1px, transparent 1px) 0 0 / calc(60 * var(--u)) calc(60 * var(--u)),
+    linear-gradient(90deg, rgba(234, 243, 248, .13) 1px, transparent 1px) 0 0 / calc(60 * var(--u)) calc(60 * var(--u)),
+    radial-gradient(120% 140% at 20% 0%, var(--azul) 0%, var(--azul-f) 100%);
+  position: absolute;
+}
+/* marcas de corte: quatro esquadros fora do papel */
+.ciano::before {
+  content: ''; position: absolute; inset: calc(-9 * var(--u)); pointer-events: none;
+  --l: calc(14 * var(--u)); --c: rgba(234, 243, 248, .75);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--l) no-repeat;
+}
+.tecla { display: inline-block; min-width: 1.35em; padding: 0 .3em; text-align: center; background: var(--tinta); color: var(--azul-f); font: 600 .78em/1.5 'Plex Mono', monospace; }
+
+/* ---------- régua do dia (topo) ---------- */
+#regua { left: 50%; top: calc(14 * var(--u)); transform: translateX(-50%); width: calc(620 * var(--u)); text-align: center; }
+#regua .linha { position: relative; height: calc(16 * var(--u)); margin: 0 calc(10 * var(--u)); border-bottom: 1px solid var(--tinta); }
+#regua .linha i { position: absolute; bottom: 0; width: 1px; background: var(--tinta); }
+#regua .linha i.h { height: 70%; } #regua .linha i.q { height: 30%; opacity: .7; }
+#regua .linha span { position: absolute; bottom: 100%; transform: translateX(-50%); font: 500 calc(11 * var(--u)) 'Plex Mono', monospace; color: var(--tinta); text-shadow: 0 1px 2px #0f2c4a, 0 0 6px #0f2c4a; }
+#regua .agora { position: absolute; bottom: -1px; width: 0; height: 0; transform: translateX(-50%); border: calc(7 * var(--u)) solid transparent; border-bottom-color: var(--carimbo); }
+#regua .feito { position: absolute; left: 0; bottom: -1px; height: calc(4 * var(--u));
+  background: repeating-linear-gradient(-45deg, var(--tinta) 0 1px, transparent 1px calc(5 * var(--u))); opacity: .85; }
+#regua .legenda { margin-top: calc(6 * var(--u)); font: 500 calc(13 * var(--u)) 'Plex Mono', monospace; letter-spacing: .05em; text-shadow: 0 1px 3px #0f2c4a, 0 0 8px #0f2c4a; }
+#regua .legenda b { color: #fff; font-weight: 600; }
+#regua .fundo { position: absolute; inset: calc(-6 * var(--u)) calc(-14 * var(--u)) calc(-8 * var(--u)); z-index: -1; opacity: .82;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+
+/* ---------- carimbo da prancha (canto superior esquerdo): hora e lugar ---------- */
+#prancha { left: calc(22 * var(--u)); top: calc(18 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)); display: grid; grid-template-columns: auto auto; column-gap: calc(12 * var(--u)); align-items: center; }
+#prancha .hora { font: 600 calc(30 * var(--u)) / 1 'Plex Mono', monospace; letter-spacing: .02em; }
+#prancha .onde { font: 500 calc(11 * var(--u)) / 1.35 'Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-2); padding-left: calc(12 * var(--u)); border-left: 1px solid rgba(234, 243, 248, .5); }
+#prancha .onde b { color: var(--tinta); font-weight: 600; display: block; }
+
+/* ---------- anotações (canto superior direito): dez lotes que se preenchem ---------- */
+#lotes { right: calc(22 * var(--u)); top: calc(18 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u)); text-align: right; }
+#lotes .t { font: 500 calc(11 * var(--u)) 'Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-2); }
+#lotes .t b { color: var(--tinta); font-weight: 600; }
+#lotes .q { display: flex; gap: calc(4 * var(--u)); justify-content: flex-end; margin-top: calc(6 * var(--u)); }
+#lotes .q i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); background: rgba(234, 243, 248, .16); }
+#lotes .q i.ok { background: repeating-linear-gradient(-45deg, var(--tinta) 0 1.5px, transparent 1.5px calc(4 * var(--u))); outline: 1px solid var(--tinta); outline-offset: -1px; }
+#lotes .q i.novo { animation: carimba .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes carimba { from { transform: scale(1.9) rotate(-8deg); opacity: 0; } }
+
+/* ---------- rodapé: atalhos soltos, sem fundo ---------- */
+.atalho { bottom: calc(16 * var(--u)); font: 500 calc(13 * var(--u)) 'Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 1px 3px #0f2c4a, 0 0 8px #0f2c4a; display: flex; gap: .55em; align-items: center; }
+#at-pular { left: calc(22 * var(--u)); } #at-cad { right: calc(22 * var(--u)); }
+
+/* ---------- conversa ---------- */
+#fala { left: calc(230 * var(--u)); right: calc(230 * var(--u)); bottom: calc(24 * var(--u)); padding: calc(14 * var(--u)) calc(24 * var(--u)) calc(14 * var(--u)); display: none; pointer-events: auto; }
+#fala.on { display: block; animation: sobe .22s ease-out; }
+@keyframes sobe { from { transform: translateY(calc(14 * var(--u))); opacity: 0; } }
+/* cota com o nome de quem fala: linha de dimensão com os dois traços de fim */
+#fala .cota { display: flex; align-items: center; gap: calc(10 * var(--u)); font: 600 calc(13 * var(--u)) 'Plex Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+#fala .cota::before, #fala .cota .fio { content: ''; height: 1px; background: var(--tinta); position: relative; }
+#fala .cota::before { width: calc(22 * var(--u)); box-shadow: -1px 0 0 0 var(--tinta); border-left: 1px solid var(--tinta); height: calc(9 * var(--u)); background: linear-gradient(var(--tinta), var(--tinta)) 0 50% / 100% 1px no-repeat; }
+#fala .cota .fio { flex: 1; height: calc(9 * var(--u)); background: linear-gradient(var(--tinta), var(--tinta)) 0 50% / 100% 1px no-repeat; border-right: 1px solid var(--tinta); }
+#fala .cota small { font-weight: 400; color: var(--tinta-2); letter-spacing: .06em; }
+#fala .texto { margin: calc(8 * var(--u)) 0 calc(10 * var(--u)); font-size: calc(20 * var(--u)); max-width: 46em; }
+#fala ol { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(2 * var(--u)); }
+#fala li { display: grid; grid-template-columns: calc(54 * var(--u)) 1fr auto; align-items: baseline; padding: calc(2 * var(--u)) calc(8 * var(--u)); cursor: pointer; font-size: calc(18 * var(--u)); position: relative; }
+#fala li .n { font: 500 calc(12 * var(--u)) 'Plex Mono', monospace; color: var(--tinta-2); letter-spacing: .08em; }
+#fala li .l { white-space: nowrap; overflow: hidden; }
+#fala li .l::after { content: ' ................................................................................................................................'; color: rgba(234, 243, 248, .28); letter-spacing: .2em; }
+#fala li .d { font: 400 calc(12 * var(--u)) 'Plex Mono', monospace; color: var(--tinta-2); padding-left: .8em; }
+#fala li.sel { background: repeating-linear-gradient(-45deg, rgba(234, 243, 248, .16) 0 1px, transparent 1px calc(6 * var(--u))); }
+#fala li.sel .n { color: var(--tinta); } #fala li.sel .n::before { content: '▸ '; color: var(--carimbo); }
+#fala li.tranca { opacity: .45; cursor: default; }
+#fala .rodape { margin-top: calc(8 * var(--u)); font: 400 calc(11 * var(--u)) 'Plex Mono', monospace; color: var(--tinta-2); letter-spacing: .06em; display: flex; gap: 1.6em; }
+/* ---------- tela do Pular: a prancha inteira ---------- */
+#tela { inset: 0; display: none; pointer-events: auto; }
+#tela.on { display: block; animation: aparece .3s ease-out; }
+@keyframes aparece { from { opacity: 0; } }
+#tela::before { display: none; }
+#tela .miolo { position: absolute; left: calc(110 * var(--u)); top: calc(96 * var(--u)); width: calc(720 * var(--u)); }
+#tela .ano { font: 500 calc(13 * var(--u)) 'Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-2); }
+#tela h1 { font: 600 calc(54 * var(--u)) / 1.05 'Plex Cond', sans-serif; margin: calc(10 * var(--u)) 0 calc(16 * var(--u)); letter-spacing: -.01em; }
+#tela p { max-width: 36em; margin: 0 0 calc(30 * var(--u)); color: #d8e6ef; }
+/* opções como lotes de uma quadra: retângulos de linha tracejada, o escolhido hachurado */
+#tela .quadra { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(14 * var(--u)); }
+#tela .lote { position: relative; min-height: calc(150 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); cursor: pointer;
+  background: linear-gradient(90deg, var(--tinta) 50%, transparent 0) 0 0 / calc(8 * var(--u)) 1px repeat-x, linear-gradient(90deg, var(--tinta) 50%, transparent 0) 0 100% / calc(8 * var(--u)) 1px repeat-x,
+              linear-gradient(var(--tinta) 50%, transparent 0) 0 0 / 1px calc(8 * var(--u)) repeat-y, linear-gradient(var(--tinta) 50%, transparent 0) 100% 0 / 1px calc(8 * var(--u)) repeat-y; }
+#tela .lote .n { font: 500 calc(11 * var(--u)) 'Plex Mono', monospace; letter-spacing: .12em; color: var(--tinta-2); }
+#tela .lote b { display: block; font: 600 calc(23 * var(--u)) / 1.15 'Plex Cond', sans-serif; margin: calc(8 * var(--u)) 0 calc(6 * var(--u)); }
+#tela .lote small { display: block; font-size: calc(15 * var(--u)); color: #c4d7e4; line-height: 1.35; }
+#tela .lote.sel { background-color: transparent; }
+#tela .lote.sel::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(234, 243, 248, .22) 0 1.5px, transparent 1.5px calc(7 * var(--u))); pointer-events: none; }
+#tela .lote.sel .n::before { content: '▸ '; color: var(--carimbo); }
+/* carimbo de prancha no canto: o selo técnico do Programa */
+#tela .selo-prancha { position: absolute; right: calc(60 * var(--u)); bottom: calc(52 * var(--u)); width: calc(400 * var(--u)); display: grid; grid-template-columns: 1fr 1fr; font: 500 calc(11 * var(--u)) / 1.3 'Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; }
+#tela .selo-prancha div { padding: calc(7 * var(--u)) calc(9 * var(--u)); box-shadow: 0 0 0 .5px rgba(234, 243, 248, .7); }
+#tela .selo-prancha div.w { grid-column: 1 / -1; font-size: calc(13 * var(--u)); font-weight: 600; }
+#tela .selo-prancha em { display: block; font-style: normal; color: var(--tinta-2); font-size: .85em; }
+#tela .norte { position: absolute; right: calc(110 * var(--u)); top: calc(90 * var(--u)); width: calc(70 * var(--u)); opacity: .8; }
+#tela .dica { position: absolute; left: calc(110 * var(--u)); bottom: calc(52 * var(--u)); font: 400 calc(12 * var(--u)) 'Plex Mono', monospace; color: var(--tinta-2); letter-spacing: .06em; display: flex; gap: 1.6em; }
+
+/* ---------- caderninho da Lia: papel quadriculado, caneta azul, margem vermelha, espiral ---------- */
+#caderno { position: absolute; left: calc(220 * var(--u)); top: calc(56 * var(--u)); width: calc(1000 * var(--u)); height: calc(700 * var(--u)); display: none; pointer-events: auto;
+  color: #1f3a78; font: 500 calc(26 * var(--u)) / calc(30 * var(--u)) 'Caveat', cursive; transform: rotate(-.6deg);
+  background:
+    linear-gradient(90deg, transparent calc(96 * var(--u)), rgba(206, 62, 62, .7) calc(96 * var(--u)), rgba(206, 62, 62, .7) calc(98 * var(--u)), transparent calc(98 * var(--u))),
+    linear-gradient(rgba(70, 120, 190, .22) 1px, transparent 1px) 0 calc(12 * var(--u)) / calc(15 * var(--u)) calc(15 * var(--u)),
+    linear-gradient(90deg, rgba(70, 120, 190, .22) 1px, transparent 1px) 0 0 / calc(15 * var(--u)) calc(15 * var(--u)),
+    #f6f1e4;
+  box-shadow: 0 calc(18 * var(--u)) calc(40 * var(--u)) rgba(10, 8, 20, .55); padding: calc(34 * var(--u)) calc(50 * var(--u)) 0 calc(120 * var(--u)); box-sizing: border-box; }
+#caderno.on { display: block; animation: sobe .25s ease-out; }
+#caderno .espiral { position: absolute; left: calc(-14 * var(--u)); top: calc(22 * var(--u)); bottom: calc(22 * var(--u)); width: calc(40 * var(--u));
+  background: radial-gradient(circle at 70% 50%, #1b1622 0 calc(5 * var(--u)), transparent calc(5.5 * var(--u))) 0 0 / 100% calc(30 * var(--u)),
+              linear-gradient(#9aa0aa, #d8dbe0 40%, #7d838d) calc(6 * var(--u)) 50% / calc(22 * var(--u)) calc(5 * var(--u)) repeat-y;
+  -webkit-mask: repeating-linear-gradient(transparent 0 calc(12 * var(--u)), #000 calc(12 * var(--u)) calc(18 * var(--u)), transparent calc(18 * var(--u)) calc(30 * var(--u))); }
+#caderno h2 { font: 700 calc(40 * var(--u)) / 1 'Caveat', cursive; margin: 0 0 calc(6 * var(--u)); color: #1a2f66; }
+#caderno .sub { font-size: calc(22 * var(--u)); color: #4a5f92; margin-bottom: calc(18 * var(--u)); }
+#caderno .nota { margin: 0 0 calc(16 * var(--u)); position: relative; }
+#caderno .nota .quem { color: #b23b3b; font-weight: 700; }
+#caderno .nota .quando { font-size: .8em; color: #6a7aa6; margin-left: .4em; }
+#caderno .nota.nova::before { content: '★'; position: absolute; left: -1.2em; color: #c8402f; }
+#caderno .vazio { color: #8090b8; }
+#caderno .fechar { position: absolute; right: calc(36 * var(--u)); top: calc(30 * var(--u)); font-size: calc(24 * var(--u)); color: #4a5f92; }
+#caderno .fita { position: absolute; top: calc(-16 * var(--u)); right: calc(160 * var(--u)); width: calc(120 * var(--u)); height: calc(34 * var(--u)); background: rgba(236, 214, 140, .72); transform: rotate(4deg); }
+
+#tela .planta { position: absolute; right: calc(60 * var(--u)); top: calc(150 * var(--u)); width: calc(470 * var(--u)); }
+#tela .planta text { font: 500 9px 'Plex Mono', monospace; fill: #a9c3d6; letter-spacing: .06em; }
+#caderno .nota .quando { white-space: nowrap; }
