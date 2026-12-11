@@ -8,7 +8,7 @@ def sub(t, old, new, n=1):
     return t.replace(old, new, n)
 
 RATE = 'R'   # marcador: a taxa real (min de jogo por segundo) vem do shell em window.MUNDO_RATE (1991: 1,5 = dia de 8 min; 1994: 0,6)
-HEAD = """<script>window.MUNDO_ATIVO = true; window.MUNDO_RATE = window.MUNDO_RATE || 1.5; window.MUNDO_SAIR = function (c) { parent.MUNDO_BRIDGE.sair(c); }; window.MUNDO_ENTRAR = function (c, p) { return parent.MUNDO_BRIDGE.entrar(c, p); };
+HEAD = """<link rel="stylesheet" href="ui/suico.css"><script>document.documentElement.classList.add('sv', 'sv-mundo'); window.MUNDO_ATIVO = true; window.MUNDO_RATE = window.MUNDO_RATE || 1.5; window.MUNDO_SAIR = function (c) { parent.MUNDO_BRIDGE.sair(c); }; window.MUNDO_ENTRAR = function (c, p) { return parent.MUNDO_BRIDGE.entrar(c, p); };
 (function () { var q = location.search; if (/mundo=1/.test(q)) return; })();</script>
 """
 def args(t, extra):  # parâmetros de URL padrão: o srcdoc não tem query; injeta o location.search esperado

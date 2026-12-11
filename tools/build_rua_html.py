@@ -22,5 +22,12 @@ def put(k, v):
     assert k in T, k
     T = T.replace(k, v, 1)
 put('/*CHARS_JS*/', open(B + 'game/chars.js').read() + '\n' + open(B + 'game/cenario94.js').read()); put('/*SIM_JS*/', sim)
+# hi-bit (3×): cenário, fios, sobreposições de 1991/1994, objetos e a folha do elenco novo
+H = A + 'hires/'
+assets.update({'hi_world': uri(H + 'rua/world.png'), 'hi_front': uri(H + 'rua/front.png'), 'hi_c94': uri(H + 'c94_rua.png'), 'hi_gaiola': uri(H + 'gaiola_rua.png'), 'folha': uri(H + 'chars/folha.png')})
+hioff = json.load(open(H + 'rua/offsets.json'))
+for k in hioff:
+    if os.path.exists(H + 'rua/%s_hi.png' % k): assets['hi_' + k] = uri(H + 'rua/%s_hi.png' % k)
+put('/*HIOFF*/{}', json.dumps(hioff)); put('/*FOLHA*/{}', json.dumps(json.load(open(H + 'chars/folha.json'))))
 put('/*ASSETS*/{}', json.dumps(assets)); put('/*CHARATLAS*/{}', json.dumps(atlas)); put('/*SCENE*/{}', json.dumps(scene, ensure_ascii=False)); put('/*PROPS*/{}', json.dumps(props, ensure_ascii=False))
 out = B + 'game/balcao_etapa6_rua.html'; open(out, 'w').write(T); print(out, round(len(T) / 1024), 'KB')

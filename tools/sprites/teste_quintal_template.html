@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste de sprites · Pelourinho 1991</title>
+<style>
+  html,body{margin:0;background:#15121a;color:#e9e1d4;font:14px/1.4 system-ui,sans-serif;height:100%}
+  #wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
+  canvas{image-rendering:pixelated;width:min(96vw,1440px);height:auto;background:#000}
+  #hud{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;opacity:.85}
+  #hud b{color:#f2c879;font-weight:600}
+  button{background:none;border:0;color:#e9e1d4;font:inherit;padding:4px 2px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+  button.on{color:#f2c879}
+</style></head><body><div id="wrap">
+<canvas id="c" width="1440" height="810"></canvas>
+<div id="hud">
+  <span><b>H</b> cenário antigo / novo</span><span><b>Setas / WASD</b> andar</span><span><b>E</b> sentar ou levantar (cadeiras e cadeira de balanço)</span><span><b>G</b> galeria de animações</span>
+  <span>controlar: <button data-who="lia" class="on">Lia</button> <button data-who="aurea">Vó Áurea</button> <button data-who="raimundo">Seu Raimundo</button> <button data-who="zefa">Dona Zefa</button> <button data-who="ze">Seu Zé</button> <button data-who="bia">Bia</button> <button data-who="bela">Dona Bela</button> <button data-who="junior">Júnior</button> <button data-who="tonho">Tonho</button> <button data-who="cicera">Dona Cícera</button> <button data-who="dandara">Dandara</button> <button data-who="nego">Nego</button> <button data-who="dinho">Dinho</button> <button data-who="lucia">Lúcia</button></span>
+</div></div>
+<script>
+const DATA = /*DATA*/;
+const Z = 3, cv = document.getElementById('c'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = s; });
+const L = DATA.layout, M = DATA.meta;
+let IM = {};
+const WW = 2160, SX = X => (24 + 24 * X) * Z, SY = (Y, H = 0) => (124 + 16 * Y - 24 * H) * Z;
+const OB = {}; DATA.obj.forEach(o => OB[o.id] = o);
+const solids = DATA.obj.filter(o => o.solid && !/^F0[1-4]$/.test(o.id)).map(o => [SX(o.x), SY(o.y), SX(o.x + o.w), SY(o.y + o.d)]);
+function livre(x, y) {
+  if (x < SX(0) + 8 || x > SX(28) - 8 || y < SY(0.35) || y > SY(8) - 2) return false;
+  return !solids.some(([a, b, c, d]) => x > a - 6 && x < c + 6 && y > b - 2 && y < d + 4);
+}
+const CAD = Object.entries(DATA.seats).map(([id, s]) => { const o = OB[s[2]]; return { id, x: SX(s[0]), y: SY(s[1]) + 1, dir: DATA.face[s[2]] || 'down', stand: [SX(s[3][0]), SY(s[3][1])], key: o.y + o.d + 0.01, ocup: null }; });
+const VEL = { lia: 2.4, aurea: 1.5, raimundo: 1.3, zefa: 1.4, ze: 1.3, bia: 2.0, bela: 1.4, junior: 2.3, tonho: 1.5, cicera: 1.4, dandara: 1.7, nego: 1.2, dinho: 2.0, lucia: 1.8 };
+function ator(who, x, y, dir) { return { who, x, y, dir, anim: 'idle', t: 0, f: 0, sent: null, alvo: null, espera: 0, preso: 0 }; }
+const A = { lia: ator('lia', SX(4.5), SY(7.4), 'up'), aurea: ator('aurea', SX(9.5), SY(4.5), 'down'), raimundo: ator('raimundo', SX(14), SY(6.5), 'up'), zefa: ator('zefa', SX(3.6), SY(1.4), 'up'), ze: ator('ze', SX(21.5), SY(3.3), 'down'), bia: ator('bia', SX(16.4), SY(7.2), 'up'), bela: ator('bela', SX(13.3), SY(6.5), 'up'), junior: ator('junior', SX(18), SY(7.3), 'up'), tonho: ator('tonho', SX(7), SY(7.4), 'up'), cicera: ator('cicera', SX(11), SY(3.0), 'down'), dandara: ator('dandara', SX(19.5), SY(7.0), 'up'), nego: ator('nego', SX(15), SY(4.2), 'down'), dinho: ator('dinho', SX(5.5), SY(4.0), 'right'), lucia: ator('lucia', SX(12), SY(7.2), 'up') };
+let ctrl = 'lia', galeria = false, hi = true, cam = 0; const K = {};
+addEventListener('keydown', e => { K[e.key.toLowerCase()] = 1; if (e.key.toLowerCase() === 'e') sentarOuLevantar(A[ctrl]); if (e.key.toLowerCase() === 'g') galeria = !galeria; if (e.key.toLowerCase() === 'h') hi = !hi; if (e.key.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => { K[e.key.toLowerCase()] = 0; });
+document.querySelectorAll('button[data-who]').forEach(b => b.onclick = () => { ctrl = b.dataset.who; document.querySelectorAll('button[data-who]').forEach(o => o.classList.toggle('on', o === b)); A[ctrl].alvo = null; });
+
+function dirDe(dx, dy) {
+  const h = dx > 0 ? 'right' : dx < 0 ? 'left' : '', v = dy > 0 ? 'down' : dy < 0 ? 'up' : '';
+  return v && h ? v + '_' + h : v || h;
+}
+function mover(a, dx, dy) {
+  if (a.sent) return;
+  if (!dx && !dy) { if (a.anim === 'walk') { a.anim = 'idle'; a.f = 0; } return; }
+  const n = Math.hypot(dx, dy), v = VEL[a.who]; dx = dx / n * v; dy = dy / n * v * 0.75;
+  a.dir = dirDe(Math.sign(Math.round(dx * 10)), Math.sign(Math.round(dy * 10))) || a.dir;
+  const x0 = a.x, y0 = a.y;
+  if (livre(a.x + dx, a.y + dy)) { a.x += dx; a.y += dy; }
+  else if (livre(a.x + dx, a.y)) a.x += dx; else if (livre(a.x, a.y + dy)) a.y += dy;
+  a.dist = (a.dist || 0) + Math.hypot(a.x - x0, a.y - y0);
+  if (a.anim !== 'walk') { a.anim = 'walk'; a.f = 0; a.t = 0; }
+}
+function sentarOuLevantar(a) {
+  if (a.sent) { const c = a.sent; c.ocup = null; a.sent = null; a.anim = 'idle'; a.x = c.stand[0]; a.y = c.stand[1]; a.dir = 'down'; return; }
+  const c = CAD.filter(c => !c.ocup).sort((p, q) => Math.hypot(p.stand[0] - a.x, p.stand[1] - a.y) - Math.hypot(q.stand[0] - a.x, q.stand[1] - a.y))[0];
+  if (c && Math.hypot(c.stand[0] - a.x, c.stand[1] - a.y) < 100) { c.ocup = a.who; a.sent = c; a.anim = 'sit'; a.dir = c.dir; a.x = c.x; a.y = c.y; a.f = 0; }
+}
+// quem não está sendo controlado: escolhe um assento livre, vai até ele, senta um tempo, levanta e anda pela sala
+function ia(a) {
+  if (a.who === ctrl) return;
+  if (a.sent) { if (--a.espera <= 0) { sentarOuLevantar(a); a.espera = 90; } return; }
+  if (a.espera > 0) { a.espera--; mover(a, 0, 0); return; }
+  if (!a.alvo) {
+    const livres = CAD.filter(c => !c.ocup);
+    if (Math.random() < .7 && livres.length) { const c = livres[Math.floor(Math.random() * livres.length)]; a.alvo = { x: c.stand[0], y: c.stand[1], cad: c }; }
+    else a.alvo = { x: SX(1 + Math.random() * 26), y: SY(1 + Math.random() * 6.5) };
+  }
+  const dx = a.alvo.x - a.x, dy = a.alvo.y - a.y, x0 = a.x, y0 = a.y;
+  if (Math.hypot(dx, dy) < 6) {
+    if (a.alvo.cad && !a.alvo.cad.ocup) { sentarOuLevantar(a); a.espera = 500 + Math.random() * 400; }
+    else a.espera = 120;
+    a.alvo = null; mover(a, 0, 0); return;
+  }
+  mover(a, dx, dy);
+  if (Math.hypot(a.x - x0, a.y - y0) < .3) { if (++a.preso > 40) { a.alvo = null; a.preso = 0; a.espera = 30; } } else a.preso = 0;
+}
+function quadros(a) {
+  const m = M[a.who]; let k = a.anim + '/' + a.dir;
+  if (!m[k]) k = a.anim + '/' + (a.dir.includes('down') ? 'down' : a.dir.includes('up') ? 'up' : a.dir);
+  if (!m[k]) k = 'idle/down';
+  return m[k];
+}
+const FPS = { idle: 1.6, walk: 9, sit: 1 };
+function passo(a) {
+  const fr = quadros(a); a.t += 1 / 60;
+  const per = 1 / (a.anim === 'walk' && (a.dir === 'left' || a.dir === 'right') ? 11 : FPS[a.anim] || 2);
+  if (a.anim === 'walk') {
+    const passoPx = (a.dir === 'left' || a.dir === 'right') ? ((M._passo || {})[a.who] || 7) : 5;
+    if (a.dist >= passoPx) { a.dist -= passoPx; a.f = (a.f + 1) % fr.length; }
+  } else if (a.t >= per) { a.t = 0; a.f = (a.f + 1) % fr.length; }
+  if (a.f >= fr.length) a.f = 0;
+}
+function desenhaAtor(a) {
+  const fr = quadros(a)[a.f]; const [sx, sy, w, h, ax, ay] = fr;
+  g.fillStyle = 'rgba(20,14,30,.28)'; g.beginPath(); g.ellipse(Math.round(a.x), Math.round(a.y) - 1, 16, 5, 0, 0, 7); g.fill();
+  g.drawImage(IM.folha, sx, sy, w, h, Math.round(a.x - ax), Math.round(a.y - ay), w, h);
+}
+let quadroAnim = 0;
+const ym = py => (py / Z - 124) / 16;
+function spr(id, x, y) { const k = id.replace('#', '_'); const im = IM[(hi ? 'hi_' : '') + id]; if (!im) return false; const o = hi && DATA.off[id] || [0, 0]; g.drawImage(im, x * Z + o[0], y * Z + o[1], im.width * (hi ? 1 : Z), im.height * (hi ? 1 : Z)); return true; }
+function cena() {
+  quadroAnim += 1 / 60;
+  const alvo = Math.max(0, Math.min(WW - 1440, A[ctrl].x - 720)); cam += (alvo - cam) * 0.12;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#120d10'; g.fillRect(0, 0, 1440, 810); g.save(); g.translate(-Math.round(cam), 0);
+  g.drawImage(hi ? IM.hi_base : IM.base, 0, 0, WW, 810);
+  for (const [id, s] of Object.entries(DATA.cat)) if (s.layer === 'parede' || s.layer === 'chao') spr(id, s.pos_px[0], s.pos_px[1]);
+  const lista = [];
+  for (const o of DATA.obj) { if (/^F0[1-4]$/.test(o.id)) continue; let id = o.id; if (DATA.cat[id + '#0']) id = id + '#' + (Math.floor(quadroAnim * 6) % 2); const s = DATA.cat[id]; if (!s) continue; lista.push([o.y + o.d, 0, () => spr(id, s.pos_px[0], s.pos_px[1])]); }
+  for (const it of DATA.itens) { const s = DATA.cat[it.id]; if (!s) continue; const so = OB[it.sup]; lista.push([so ? so.y + so.d + 0.002 + it.y * 1e-4 : it.y + it.d + 0.002, 1, () => spr(it.id, s.pos_px[0], s.pos_px[1])]); }
+  const heads = [];
+  for (const a of Object.values(A)) { lista.push([a.sent ? a.sent.key : ym(a.y), 2, () => desenhaAtor(a)]); heads.push([a.x, a.y - 300]); }
+  lista.sort((p, q) => p[0] - q[0] || p[1] - q[1]).forEach(i => i[2]());
+  // copa da mangueira por cima, aberta onde cobre cabeças
+  const c = cena.cp || (cena.cp = document.createElement('canvas')); c.width = WW; c.height = 810; const cg = c.getContext('2d'); cg.imageSmoothingEnabled = false;
+  cg.globalCompositeOperation = 'source-over'; cg.drawImage(hi ? IM.hi_copa : IM.copa, 0, 0, WW, 810); cg.globalCompositeOperation = 'destination-out';
+  for (const a of Object.values(A)) { const hy = a.y - 280; const gr = cg.createRadialGradient(a.x, hy + 80, 20, a.x, hy + 80, 110); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cg.fillStyle = gr; cg.fillRect(a.x - 120, hy - 60, 240, 300); }
+  g.drawImage(c, 0, 0);
+  g.fillStyle = 'rgba(242,200,121,.95)'; g.font = '600 20px system-ui';
+  const a = A[ctrl]; g.fillText('▾', Math.round(a.x) - 6, Math.round(a.y - quadros(a)[a.f][5]) - 10);
+  g.restore();
+}
+function mostrarGaleria() {
+  g.fillStyle = '#211c28'; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#e9e1d4'; g.font = '16px system-ui';
+  let y = 28; const s = 1, tt = performance.now() / 1000;
+  for (const who of Object.keys(M).filter(k => k[0] !== '_')) {
+    let x = 16; g.fillText(who, x, y); y += 8;
+    const ks = Object.keys(M[who]).filter(k => !k.startsWith('idle/up_') && !k.startsWith('walk/up_'));
+    let hmax = 0;
+    for (const k of ks) {
+      const fr = M[who][k], fps = k.startsWith('walk') ? 9 : 1.6, q = fr[Math.floor(tt * fps) % fr.length];
+      const [sx, sy, w, h, ax, ay] = q; if (x + 70 > cv.width) { x = 16; y += hmax * s + 30; hmax = 0; }
+      g.drawImage(IM.folha, sx, sy, w, h, x + 30 - ax * s, y + 124 * s - ay * s, w * s, h * s);
+      g.font = '11px system-ui'; g.fillText(k, x, y + 124 * s + 14); x += 78; hmax = 124;
+    }
+    y += 124 * s + 40;
+  }
+}
+function loop() {
+  const a = A[ctrl];
+  const dx = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0), dy = (K.arrowdown || K.s ? 1 : 0) - (K.arrowup || K.w ? 1 : 0);
+  mover(a, dx, dy);
+  Object.values(A).forEach(o => { ia(o); passo(o); });
+  galeria ? mostrarGaleria() : cena();
+  requestAnimationFrame(loop);
+}
+(async () => {
+  for (const k in DATA.img) IM[k] = await load(DATA.img[k]);
+  loop();
+})();
+</script></body></html>
