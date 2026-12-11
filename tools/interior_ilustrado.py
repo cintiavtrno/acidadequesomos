@@ -10,8 +10,15 @@ KX, KY = 0.55, 1.15                    # raio do sol: por 1 px de altura, +0,55 
 WIN = (238, I.YB - 70, 36, 41)         # vão da janela do quintal (mesmos números de interior.build_base)
 PISO_COLS = [(220, 202, 170), (170, 88, 62), (60, 84, 100), (150, 128, 110), (228, 186, 110)]
 
-def piso(c, rng):
+def piso_ladrilho(c, rng):
+    """1996: ladrilho hidráulico (a padaria reformada para a vitrine)."""
     E.ladrilho(c, (I.X0, I.YB, I.X1, I.YF), PISO_COLS, rng, wear=(I.VW // 2 - 40, I.VW // 2 + 30, I.YF - 64, I.YF, I.VW // 2 - 6))
+    c.shade(I.X0, I.YB, 6, I.YF - I.YB, I.SH1); c.shade(I.X1 - 6, I.YB, 6, I.YF - I.YB, I.SH1)
+    c.shade(I.X0, I.YB, I.X1 - I.X0, 2, I.SH3); c.shade(I.X0, I.YB + 2, I.X1 - I.X0, 3, I.SH2)
+
+def piso(c, rng):
+    """1991: cimento queimado verde."""
+    E.cimento_queimado(c, (I.X0, I.YB, I.X1, I.YF), rng, E.VERDE, gasto_x=I.VW // 2 - 6, refl=(240, 272))
     c.shade(I.X0, I.YB, 6, I.YF - I.YB, I.SH1); c.shade(I.X1 - 6, I.YB, 6, I.YF - I.YB, I.SH1)
     c.shade(I.X0, I.YB, 2, I.YF - I.YB, I.SH2); c.shade(I.X1 - 2, I.YB, 2, I.YF - I.YB, I.SH2)
     c.shade(I.X0, I.YB, I.X1 - I.X0, 2, I.SH3); c.shade(I.X0, I.YB + 2, I.X1 - I.X0, 3, I.SH2)
@@ -32,8 +39,8 @@ def brasa(im):
                         (173, 136, (240, 110, 48)), (160, 135, (200, 70, 40)), (166, 135, (255, 210, 120))]:
         px[x, y] = (*col, 255)
 
-def main():
-    I.PISO = piso
+def main(ano=1991):
+    I.PISO = piso if ano == 1991 else piso_ladrilho
     rng = random.Random(7)
     base = I.build_base(); I.frame_room(base); im = base.im
     cal_escorrida(im, rng)
@@ -58,6 +65,8 @@ def main():
         x, y = int(fx - KX * s), int(fy - (KY + 1) * s)
         if I.YB - 26 < y < I.YF and not any(p['x'] <= x < p['x'] + p['im'].width and p['y'] <= y < p['y'] + p['im'].height for p in props):
             E.toward(px, x, y, (255, 244, 210), 0.55)
+    if ano != 1991:                                       # versão de 1996: só o cenário-base, em arquivo próprio
+        im.save('../assets/bakery_interior_base_1996.png'); return
     im.save('../assets/bakery_interior_base.png')
     for p in props: p['im'].save('../assets/prop_%s.png' % p['name'])
     comp = im.copy()
@@ -65,4 +74,5 @@ def main():
     comp.save('../preview/interior_raw.png'); comp.resize((I.VW * 2, I.VH * 2), Image.NEAREST).save('../preview/interior_x2.png')
 
 if __name__ == '__main__':
-    main()
+    import sys
+    main(1996 if '1996' in sys.argv else 1991)

@@ -76,7 +76,15 @@ SIM = '\n'.join(open(f).read() for f in sorted((g for g in glob.glob('../sim/s[0
 L = json.load(open(A + 'layout.json'))
 T = (T.replace('/*LAYOUT*/{}', json.dumps(L)).replace('/*CHARS_JS*/', open('../game/chars.js').read() + '\n' + open('../game/cenario94.js').read()).replace('/*CHARATLAS*/{}', json.dumps(AT)).replace('/*OBJECTS_JS*/', open('../game/objects.js').read())
      .replace('/*SIM_JS*/', SIM).replace('/*OBJCAT*/{}', open(A + 'objects/catalog_casa.json').read()).replace('/*OBJSCENE*/{}', open(A + 'objects/scene_casa.json').read()))
+import os
+H = A + 'hires/'; HIA = {'hi_base': H + 'casa/base.png', 'hi_c94': H + 'c94_casa.png', 'hi_extra': H + 'c94_mala.png', 'folha': H + 'chars/folha.png'}
+HOFF = json.load(open(H + 'casa/offsets.json')); HIOBJ = {}
+for a in json.load(open(A + 'objects/catalog_casa.json'))['assets']:
+    k = a['sprite']; f = H + 'casa/' + k.replace('#', '_') + '.png'
+    if os.path.exists(f): HIA['hi_s_' + k] = f; o = HOFF.get(k) or [0, 0]; HIOBJ['s:' + k] = {'k': 'hi_s_' + k, 'x': o[0], 'y': o[1]}
+T = T.replace('/*HIOBJ*/{}', json.dumps(HIOBJ)).replace('/*FOLHA*/{}', open(H + 'chars/folha.json').read())
+huri = lambda f: 'data:image/png;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
 open('../game/template_casa_gerado.html', 'w').write(T)
-open('../game/index_casa_dev.html', 'w').write(T.replace('/*ASSETS*/{}', json.dumps({n: path(n) for n in names})))
-open('../game/balcao_etapa5_casa.html', 'w').write(T.replace('/*ASSETS*/{}', json.dumps({n: uri(n) for n in names})))
+open('../game/index_casa_dev.html', 'w').write(T.replace('/*ASSETS*/{}', json.dumps(dict({n: path(n) for n in names}, **HIA))))
+open('../game/balcao_etapa5_casa.html', 'w').write(T.replace('/*ASSETS*/{}', json.dumps(dict({n: uri(n) for n in names}, **{k: huri(v) for k, v in HIA.items()}))))
 print('ok')
