@@ -14,6 +14,7 @@ const ObjectSys = {
   visible(i) { return !i.visivel_se || (this.state[i.visivel_se[0]] || 0) === i.visivel_se[1]; },
   drawInst(ctx, i) {
     let key = i.sprite; if (i.frames > 1) key = i.asset + '#' + (Math.floor(this.t * (i.fps || 6)) % i.frames);
+    if (window.hiObj && window.hiObj(ctx, i, key)) return;
     const a = this.bySprite[key]; if (!a) return;
     const [x, y, w, h] = a.rect; ctx.drawImage(this.imgs['obj_' + a.categoria], x, y, w, h, i.sx, i.sy, w, h);
   },

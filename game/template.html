@@ -141,9 +141,10 @@
     g.imageSmoothingEnabled = false; g.clearRect(0, 0, tw, th);
     if (window.fitBackdrop) window.fitBackdrop(g, k, tw, th);
     const sx = Math.max(0, Math.round(window.fitSub.x * k)), sy = Math.max(0, Math.round(window.fitSub.y * k));
-    g.drawImage(src, 0, 0, VWr, VHr, -sx, -sy, tw, th);
-    if (sx > 0) g.drawImage(src, VWr - 1, 0, 1, VHr, tw - sx, -sy, sx, th);      // borda que o deslocamento descobre: repete a última coluna/linha
-    if (sy > 0) g.drawImage(src, 0, VHr - 1, VWr, 1, -sx, th - sy, tw, sy);
+    const SW = src.width, SH = src.height; g.imageSmoothingEnabled = tw < SW; g.imageSmoothingQuality = 'high';      // em modo hi-bit a fonte é 3× a lógica
+    g.drawImage(src, 0, 0, SW, SH, -sx, -sy, tw, th);
+    if (sx > 0) g.drawImage(src, SW - 1, 0, 1, SH, tw - sx, -sy, sx, th);
+    if (sy > 0) g.drawImage(src, 0, SH - 1, SW, 1, -sx, th - sy, tw, sy);
     if (inter) { dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high'; dctx.drawImage(inter, 0, 0, W, H); }
   }
   window.fitDisplay = function (cv, VW, VH) {
@@ -156,9 +157,10 @@
       cv.parentNode.insertBefore(disp, cv); requestAnimationFrame(blit);
     }
     VWr = VW; VHr = VH; W = Math.max(1, Math.round(cw * dpr)); H = Math.max(1, Math.round(ch * dpr)); if (LEVE && W > VW * 2) { W = VW * 2; H = VH * 2; } disp.width = W; disp.height = H; disp.style.width = cw + 'px'; disp.style.height = ch + 'px';
-    n = Math.min(8, Math.max(1, Math.ceil(W / VW)));
-    if (W === VW * n && H === VH * n || n === 1 && W <= VW) inter = null;
-    else { inter = inter || document.createElement('canvas'); iw = VW * n; ih = VH * n; inter.width = iw; inter.height = ih; ictx = inter.getContext('2d'); }
+    const SW = cv.width, SH = cv.height;
+    n = Math.min(8, Math.max(1, Math.ceil(W / SW)));
+    if (W === SW * n && H === SH * n || n === 1 && W <= SW) inter = null;
+    else { inter = inter || document.createElement('canvas'); iw = SW * n; ih = SH * n; inter.width = iw; inter.height = ih; ictx = inter.getContext('2d'); }
     return s;
   };
 
@@ -262,13 +264,15 @@
 const ASSETS = /*ASSETS*/{};
 const CHARATLAS = /*CHARATLAS*/{};
 const OBJCAT = /*OBJCAT*/{}, OBJSCENE = /*OBJSCENE*/{};
+const HIOBJ = /*HIOBJ*/{}, FOLHA = /*FOLHA*/{};
+const HI = new URLSearchParams(location.search).get('hi') !== '0' && !!ASSETS.hi_base, KH = HI ? 3 : 1;
 const VW = 480, VH = 270;
 const WORLD_W = 1130, DOOR_X = 470, DOOR_HALF = 26;
 const LAYOUT = /*LAYOUT*/{};
 const X0 = LAYOUT.X0, X1 = LAYOUT.X1, YB = LAYOUT.YB, YF = LAYOUT.YF, EXIT_X = LAYOUT.EXIT_X;
 const FW = 16, FH = 44;
 const cvs = document.getElementById('c'), vctx = cvs.getContext('2d');
-const off = document.createElement('canvas'); off.width = VW; off.height = VH;     // cena sempre em resolução nativa 480x270
+const off = document.createElement('canvas'); off.width = VW * KH; off.height = VH * KH; cvs.width = VW * KH; cvs.height = VH * KH;     // 480x270 lógicos (×3 no modo hi-bit)
 const ctx = off.getContext('2d');
 ctx.imageSmoothingEnabled = false; vctx.imageSmoothingEnabled = false;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -704,12 +708,31 @@ function sprite(kind, x, y, dir, moving, t, alpha) {
   else ctx.drawImage(img, ph * FW, view * FH, FW, FH, px - 8, py - (FH - 1), FW, FH);
   ctx.restore();
 }
+window.hiObj = function (c, i, key) {
+  if (!HI) return false;
+  const a = HIOBJ['i:' + i.inst], b = a || HIOBJ['s:' + key];
+  if (b) { const im = IMG[b.k]; if (!im) return false; c.drawImage(im, a ? b.x / 3 : i.sx + b.x / 3, a ? b.y / 3 : i.sy + b.y / 3, im.width / 3, im.height / 3); return true; }
+  return !!HIOBJ['x:' + i.inst];
+};
+const ANIM_HI = { walk: 'walk', sit: 'sit', sitting: 'sit', seated: 'sit', eat: 'sit', drink: 'sit' };
+function hiChar(who, x, y, anim, dir, t, opt) {
+  const m = HI && FOLHA[who]; if (!m) return false;
+  opt = opt || {}; const an = String(anim || 'idle'), a = ANIM_HI[an] || (/^sit/.test(an) ? 'sit' : /walk/.test(an) ? 'walk' : 'idle');
+  const d = /^(up|down)(_(left|right))?$|^(left|right)$/.test(dir || '') ? dir : 'down';
+  const fr = m[a + '/' + d] || m[a + '/' + d.split('_')[0]] || m['idle/' + d] || m['idle/down']; if (!fr) return false;
+  let fps = a === 'walk' ? 9 : a === 'sit' ? 1 : 1.6;
+  let k = Math.floor((t || 0) * fps); if (!isFinite(k)) k = 0; const q = fr[((k % fr.length) + fr.length) % fr.length], px = Math.round(x), py = Math.round(y);
+  ctx.save(); if (opt.alpha != null) ctx.globalAlpha = opt.alpha;
+  if (opt.clipBelowY != null) { ctx.beginPath(); ctx.rect(0, 0, 4096, opt.clipBelowY); ctx.clip(); }
+  if (opt.shadow !== false) { ctx.fillStyle = 'rgba(18,10,28,0.30)'; ctx.beginPath(); ctx.ellipse(px, py, who === 'lia' ? 5 : 6, 1.6, 0, 0, 7); ctx.fill(); }
+  ctx.drawImage(IMG.folha, q[0], q[1], q[2], q[3], px - q[4] / 3, py - q[5] / 3, q[2] / 3, q[3] / 3); ctx.restore(); return true;
+}
 function drawLia(x, y, persp, alpha) {
   const p = S.p;
-  CharLib.draw(ctx, { who: 'lia', persp, x, y, anim: p.anim, dir: p.face, t: p.at }, { alpha });
+  if (!(persp === 'tq' && hiChar('lia', x, y, p.anim, p.face, p.at, { alpha }))) CharLib.draw(ctx, { who: 'lia', persp, x, y, anim: p.anim, dir: p.face, t: p.at }, { alpha });
   Sim.Sacola.desenharMao(ctx, x, y, p.face);
 }
-function drawNpc(n) { CharLib.draw(ctx, { who: n.id, persp: 'tq', x: n.x, y: n.y, anim: n.anim, dir: n.face, t: n.at || 0 }, { shadow: n.state !== 'Sitting' }); }
+function drawNpc(n) { const op = { shadow: n.state !== 'Sitting' }; if (!hiChar(n.id, n.x, n.y, n.anim, n.face, n.at || 0, op)) CharLib.draw(ctx, { who: n.id, persp: 'tq', x: n.x, y: n.y, anim: n.anim, dir: n.face, t: n.at || 0 }, op); }
 function sortY(n) { const s = n.seat; if (s && ['Sitting', 'SeatingIn', 'Standing'].includes(n.state)) return s.sort === 'before' ? s.base - .5 : s.base + .5; return n.y + .5; }
 function liaSortY() { const s = S.p.sit && SIM.seats[S.p.sit.id]; if (s && S.p.sit.phase !== 'in') return s.sort === 'before' ? s.base - .5 : s.base + .5; return S.p.y + .5; }
 // balões de fala: HTML sobre o canvas (nítidos em qualquer zoom), posicionados sobre a cabeça de quem fala
@@ -772,18 +795,18 @@ function drawSacola() {                               // sacola de pano com um p
   ctx.restore();
 }
 function drawInterior() {
-  ctx.drawImage(IMG.bakery_interior_base, 0, 0);
+  if (HI) ctx.drawImage(IMG.hi_base, 0, 0, 480, 270); else ctx.drawImage(IMG.bakery_interior_base, 0, 0);
   ObjectSys.drawWall(ctx);
-  if (window.MUNDO_ANO === 1994) C94.padaria(ctx);
+  if (window.MUNDO_ANO === 1994) { if (HI && IMG.hi_c94) ctx.drawImage(IMG.hi_c94, 0, 0, 480, 270); else C94.padaria(ctx); }
   const ents = ObjectSys.entities(ctx);
-  if (window.MUNDO_ANO === 1994 && C94.EXTRA) ents.push({ y: C94.EXTRA.y, draw: () => C94.EXTRA.draw(ctx) });
+  if (window.MUNDO_ANO === 1994 && C94.EXTRA) ents.push({ y: C94.EXTRA.y, draw: () => { if (HI && IMG.hi_extra) ctx.drawImage(IMG.hi_extra, 0, 0, 480, 270); else C94.EXTRA.draw(ctx); } });
   if (Sim.Sacola.visivel() && SIM.service) ents.push({ y: 186, draw: drawSacola });
   if (S.gauge) { ents.push({ y: 162, draw: () => sprite('adult', 150, 162, 'd', false, 0) }); ents.push({ y: 224, draw: () => sprite('lia', 160, 224, 'd', false, 0) }); }
   for (const n of SIM.mobiles()) { if (n.loc !== 'padaria' || n.state === 'Away') continue; ents.push({ y: sortY(n), draw: () => drawNpc(n) }); }
   ents.push({ y: liaSortY(), draw: () => drawLia(S.p.x, S.p.y, 'tq') });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.draw());
   // mãos e tronco da Vó acima do tampo do balcão: reaparecem por cima dele (o resto fica escondido atrás)
-  const v = SIM.npcs.aurea; if (v.state !== 'Away' && v.anim.startsWith('serve') && v.y < 172) CharLib.draw(ctx, { who: 'aurea', persp: 'tq', x: v.x, y: v.y, anim: v.anim, dir: v.face, t: v.at || 0 }, { shadow: false, clipBelowY: v.y - VOCUT });
+  const v = SIM.npcs.aurea; if (v.state !== 'Away' && v.anim.startsWith('serve') && v.y < 172) { const op = { shadow: false, clipBelowY: v.y - VOCUT }; if (!hiChar('aurea', v.x, v.y, v.anim, v.face, v.at || 0, op)) CharLib.draw(ctx, { who: 'aurea', persp: 'tq', x: v.x, y: v.y, anim: v.anim, dir: v.face, t: v.at || 0 }, op); }
   if (S.ruler) {
     ctx.save(); ctx.font = '8px monospace'; ctx.textBaseline = 'middle';
     ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
@@ -824,11 +847,14 @@ function drawInspectDebug() {
 }
 function draw() {
   computeView(); updateBubbles();
+  ctx.setTransform(KH, 0, 0, KH, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#140f12'; ctx.fillRect(0, 0, VW, VH);
   if (S.scene === 'street') drawStreet(); else drawInterior();
   drawInspectDebug();
-  vctx.fillStyle = '#140f12'; vctx.fillRect(0, 0, VW, VH);
-  vctx.drawImage(off, V.sx, V.sy, V.w, V.h, 0, 0, VW, VH);                 // ampliação inteira, vizinho mais próximo
+  ctx.setTransform(1, 0, 0, 1, 0, 0); vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.imageSmoothingEnabled = false;
+  vctx.fillStyle = '#140f12'; vctx.fillRect(0, 0, VW * KH, VH * KH);
+  vctx.drawImage(off, V.sx * KH, V.sy * KH, V.w * KH, V.h * KH, 0, 0, VW * KH, VH * KH);
+  vctx.setTransform(KH, 0, 0, KH, 0, 0);
   if (S.fade > 0) { vctx.fillStyle = 'rgba(12,8,10,' + S.fade + ')'; vctx.fillRect(0, 0, VW, VH); }
 }
 
