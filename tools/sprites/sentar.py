@@ -74,6 +74,16 @@ def capsula(o, x0, y0, x1, y1, r0, r1, rampa, ocupado, dobras=0, patela=False):
 
 def sentar_lado(im, who):
     p = P[who]; W, H = im.size; c0, T, hx, L = p['corte'], p['T'], p['hx'], p['L']
+    if p.get('sino'):                                                   # saia larga de baiana: o sino da saia avança sobre os joelhos
+        d = p['sino']; hs = p['queda'] - 4 + p['canela'][1] - p['canela'][0]; Hn = c0 + hs; ini = c0 - 8
+        # a saia inteira, do quadril ao chão, encolhe na altura (a pessoa sentou) e inclina para a frente aos poucos,
+        # sem degrau: cada linha anda um pouco mais que a de cima
+        saia = im.crop((0, ini, W, H)).resize((W, Hn - ini), Image.NEAREST)
+        out = Image.new('RGBA', (W + d, Hn), (0, 0, 0, 0)); out.alpha_composite(im.crop((0, 0, W, ini)), (0, 0))
+        for yy in range(saia.height):
+            k = min(1, yy / max(1, (c0 + 4 - ini))); dx = round(d * k)
+            out.alpha_composite(saia.crop((0, yy, W, yy + 1)), (dx, ini + yy))
+        return out
     rp = rampa6(rampa(im, p['rp'])); rs = rampa6(rampa(im, p['rs']))
     kx = hx + L; cy = c0 - T / 2 - 0.5
     canela = im.crop((0, p['canela'][0], W, p['canela'][1]))
@@ -112,6 +122,10 @@ def sentar_lado(im, who):
 
 def sentar_frente(im, who, d=None):
     p = P[who]; W, H = im.size
+    if p.get('sino'):                                                   # saia larga: a saia inteira encolhe por igual, sem emenda no joelho
+        c0 = p['corte']; ini = c0 - 8; Hn = c0 + p['queda'] - 4 + p['canela'][1] - p['canela'][0]
+        out = Image.new('RGBA', (W, Hn), (0, 0, 0, 0)); out.alpha_composite(im.crop((0, 0, W, ini)), (0, 0))
+        out.alpha_composite(im.crop((0, ini, W, H)).resize((W, Hn - ini), Image.NEAREST), (0, ini)); return out
     g = P[who]['g'] if 'g' in P[who] else {'lia': 60, 'raimundo': 70, 'aurea': 74, 'zefa': 80, 'ze': 70, 'bia': 60, 'bela': 81, 'junior': 60, 'tonho': 70, 'cicera': 74, 'davi': 70}[who]; j = P[who]['j'] if 'j' in P[who] else {'lia': 80, 'raimundo': 94, 'aurea': 94, 'zefa': 100, 'ze': 94, 'bia': 80, 'bela': 101, 'junior': 80, 'tonho': 94, 'cicera': 94, 'davi': 94}[who]
     k = max(3, round((j - g) * 0.24))
     coxa = im.crop((0, g, W, j)).resize((W, k), Image.NEAREST)
