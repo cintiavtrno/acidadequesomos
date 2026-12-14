@@ -27,7 +27,26 @@ MARCAS = {
 ACAO = {}
 for _w, _d in json.load(open('extra_novos.json')).items(): MARCAS[_w] = _d['M']; ACAO[_w] = _d.get('acao', 0)
 
-def img(who, v): return Image.open(f'{D}{who}_{v}.png').convert('RGBA')
+# Cor achatada para todo o elenco: as folhas novas vêm mais saturadas e com mais contraste que os moradores originais.
+# Para cada personagem, a saturação alta é comprimida até o p90 bater ~0,52 (o dos moradores) e o contraste de luz
+# desce até um desvio de ~0,16, sem mexer no tom médio. Quem já está dentro da faixa fica igual.
+import numpy as _np, colorsys as _cs
+_ACH = {}
+def _medidas(who):
+    if who not in _ACH:
+        a = _np.asarray(Image.open(f'{D}{who}_front.png').convert('RGBA')).astype(float); m = a[..., 3] > 0; rgb = a[m][:, :3] / 255
+        mx = rgb.max(1); mn = rgb.min(1); s = _np.where(mx > 0, (mx - mn) / _np.maximum(mx, 1e-6), 0); lum = rgb @ [.299, .587, .114]
+        _ACH[who] = (min(1, 0.52 / max(1e-6, _np.percentile(s, 90))), min(1, 0.16 / max(1e-6, lum.std())), lum.mean())
+    return _ACH[who]
+def achatar(im, who):
+    fs, fc, lm = _medidas(who)
+    if fs >= 0.999 and fc >= 0.999: return im
+    a = _np.asarray(im).astype(float) / 255; rgb = a[..., :3]
+    lum = (rgb @ [.299, .587, .114])[..., None]
+    sat = lum + (rgb - lum) * fs                                   # afasta menos da cinza: menos saturação, mesma luz
+    out = (lm + (lum - lm) * fc) + (sat - lum)                     # contraste de luz comprimido em torno da média
+    a[..., :3] = _np.clip(out, 0, 1); return Image.fromarray((a * 255).round().astype(_np.uint8), 'RGBA')
+def img(who, v): return achatar(Image.open(f'{D}{who}_{v}.png').convert('RGBA'), who)
 def vazio(im): return Image.new('RGBA', im.size, (0, 0, 0, 0))
 
 def vao(im, y0):
@@ -167,7 +186,7 @@ def gerar():
             else:
                 anim[f'walk/{d}'] = andar_frente(im, m)
         if ACAO.get(who):
-            fr = [Image.open(f'{D}{who}_acao_{k}.png').convert('RGBA') for k in range(ACAO[who])]
+            fr = [achatar(Image.open(f'{D}{who}_acao_{k}.png').convert('RGBA'), who) for k in range(ACAO[who])]
             anim['acao/right'] = fr; anim['acao/left'] = [q.transpose(Image.FLIP_LEFT_RIGHT) for q in fr]
         s = SN.sentar_frente(V['front'], who); anim['sit/down'] = [s, respirar(s, m)]
         sb = SN.sentar_frente(V['back'], who); anim['sit/up'] = [sb]
