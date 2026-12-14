@@ -63,7 +63,7 @@ def _medidas(who):
         s0, c0, _ = _est('lia'); s, c, lm = _est(who)
         _ACH[who] = (min(1.35, max(0.6, s0 / max(1e-6, s))), min(1.3, max(0.6, c0 / max(1e-6, c))), lm)
     return _ACH[who]
-def achatar(im, who):
+def _graduar(im, who):
     fs, fc, lm = _medidas(who)
     a = _contorno(_np.asarray(im).astype(float) / 255); al = a[..., 3] > 0; rgb = a[..., :3]
     L = _lum(rgb)[..., None]
@@ -79,6 +79,51 @@ def achatar(im, who):
         g = 1 + 0.045 * (0.45 - yy) + 0.02 * (0.5 - xx)                          # luz do alto à esquerda
         rgb = rgb * g[..., None]
     a[..., :3] = _np.clip(rgb, 0, 1); return Image.fromarray((a * 255).round().astype(_np.uint8), 'RGBA')
+# Acabamento de pixel art, depois da cor: as folhas vieram de origens diferentes (desenhadas, derivadas, reduzidas
+# de imagens grandes) e por isso umas têm ruído e degradê de pintura e outras têm blocos limpos. Para todos:
+#  a) limpeza de ruído: pixel solto cujo tom é quase igual ao do grupo em volta vira a cor do grupo. Detalhe de verdade
+#     (olho, botão, brilho) tem contraste alto com o vizinho e fica;
+#  b) paleta própria de cada personagem, a mesma em todas as vistas e quadros, com o mesmo número de cores para todos
+#     (rampas de sombra iguais em quantidade de degraus), sem pontilhado;
+#  c) contorno de 1 pixel em toda a silhueta, na cor do próprio pixel escurecida e puxada para o roxo das sombras.
+NCORES = 40
+_PAL = {}
+def _limpar(a):
+    rgb = a[..., :3]; al = a[..., 3] > 0; H, W = al.shape; out = rgb.copy()
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            if not al[y, x]: continue
+            viz = [(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy or dx) and al[y + dy, x + dx]]
+            if len(viz) < 7: continue
+            c = rgb[y, x]
+            iguais = sum(1 for p in viz if _np.abs(rgb[p] - c).sum() < 0.02)
+            if iguais >= 2: continue                                             # já faz parte de um grupo
+            cs = _np.array([rgb[p] for p in viz]); med = _np.median(cs, 0)
+            perto = _np.abs(cs - med).sum(1) < 0.10
+            if perto.sum() >= 5 and abs(_lum(c) - _lum(med)) < 0.09 and _np.abs(c - med).sum() < 0.22:
+                out[y, x] = cs[perto].mean(0)
+    b = a.copy(); b[..., :3] = out; return b
+def _paleta(who):
+    if who not in _PAL:
+        partes = [_limpar(_np.asarray(_graduar(Image.open(f'{D}{who}_{v}.png').convert('RGBA'), who)).astype(float) / 255) for v in ('front', '34', 'side', 'back')]
+        px = _np.concatenate([p[p[..., 3] > 0][:, :3] for p in partes])
+        tira = Image.fromarray((px[None] * 255).round().astype(_np.uint8), 'RGB')
+        _PAL[who] = tira.quantize(colors=NCORES, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    return _PAL[who]
+def _contorno_fino(a):
+    al = a[..., 3] > 0; H, W = al.shape; pad = _np.pad(al, 1)
+    borda = al & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    rgb = a[..., :3]; L = _lum(rgb)[..., None]
+    esc = rgb * 0.55 * 0.75 + _SOMBRA * 0.6 * 0.25
+    rgb = _np.where((borda[..., None]) & (L > 0.16), esc, rgb)
+    b = a.copy(); b[..., :3] = rgb; return b
+def achatar(im, who):
+    a = _limpar(_np.asarray(_graduar(im, who)).astype(float) / 255)
+    al = a[..., 3] > 0
+    q = Image.fromarray((a[..., :3] * 255).round().astype(_np.uint8), 'RGB').quantize(palette=_paleta(who), dither=Image.Dither.NONE).convert('RGB')
+    a[..., :3] = _np.asarray(q).astype(float) / 255
+    a = _contorno_fino(a); a[~al] = 0
+    return Image.fromarray((a * 255).round().astype(_np.uint8), 'RGBA')
 def img(who, v): return achatar(Image.open(f'{D}{who}_{v}.png').convert('RGBA'), who)
 def vazio(im): return Image.new('RGBA', im.size, (0, 0, 0, 0))
 
