@@ -27,20 +27,23 @@ MARCAS = {
 ACAO = {}
 for _w, _d in json.load(open('extra_novos.json')).items(): MARCAS[_w] = _d['M']; ACAO[_w] = _d.get('acao', 0)
 
-# Cor achatada para todo o elenco: as folhas novas vêm mais saturadas e com mais contraste que os moradores originais.
-# Para cada personagem, a saturação alta é comprimida até o p90 bater ~0,52 (o dos moradores) e o contraste de luz
-# desce até um desvio de ~0,16, sem mexer no tom médio. Quem já está dentro da faixa fica igual.
-import numpy as _np, colorsys as _cs
+# Coloração de todo o elenco igualada à da Lia: para cada personagem, a saturação (medida no p90, que ignora o contorno)
+# e o contraste de luz (desvio da luminância) são escalados até bater os da Lia, para cima ou para baixo, sem mexer no
+# tom médio. Assim moradores antigos e folhas novas ficam com o mesmo peso de cor.
+import numpy as _np
 _ACH = {}
+def _est(who):
+    a = _np.asarray(Image.open(f'{D}{who}_front.png').convert('RGBA')).astype(float); m = a[..., 3] > 0; rgb = a[m][:, :3] / 255
+    mx = rgb.max(1); mn = rgb.min(1); s = _np.where(mx > 0, (mx - mn) / _np.maximum(mx, 1e-6), 0); lum = rgb @ [.299, .587, .114]
+    return _np.percentile(s, 90), lum.std(), lum.mean()
 def _medidas(who):
     if who not in _ACH:
-        a = _np.asarray(Image.open(f'{D}{who}_front.png').convert('RGBA')).astype(float); m = a[..., 3] > 0; rgb = a[m][:, :3] / 255
-        mx = rgb.max(1); mn = rgb.min(1); s = _np.where(mx > 0, (mx - mn) / _np.maximum(mx, 1e-6), 0); lum = rgb @ [.299, .587, .114]
-        _ACH[who] = (min(1, 0.52 / max(1e-6, _np.percentile(s, 90))), min(1, 0.16 / max(1e-6, lum.std())), lum.mean())
+        s0, c0, _ = _est('lia'); s, c, lm = _est(who)
+        _ACH[who] = (min(1.3, max(0.5, s0 / max(1e-6, s))), min(1.25, max(0.5, c0 / max(1e-6, c))), lm)
     return _ACH[who]
 def achatar(im, who):
     fs, fc, lm = _medidas(who)
-    if fs >= 0.999 and fc >= 0.999: return im
+    if abs(fs - 1) < 0.01 and abs(fc - 1) < 0.01: return im
     a = _np.asarray(im).astype(float) / 255; rgb = a[..., :3]
     lum = (rgb @ [.299, .587, .114])[..., None]
     sat = lum + (rgb - lum) * fs                                   # afasta menos da cinza: menos saturação, mesma luz
