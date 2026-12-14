@@ -27,28 +27,58 @@ MARCAS = {
 ACAO = {}
 for _w, _d in json.load(open('extra_novos.json')).items(): MARCAS[_w] = _d['M']; ACAO[_w] = _d.get('acao', 0)
 
-# Coloração de todo o elenco igualada à da Lia: para cada personagem, a saturação (medida no p90, que ignora o contorno)
-# e o contraste de luz (desvio da luminância) são escalados até bater os da Lia, para cima ou para baixo, sem mexer no
-# tom médio. Assim moradores antigos e folhas novas ficam com o mesmo peso de cor.
+# Uniformização do elenco: mesmo tratamento de cor, luz e contorno para todos, com a Lia como referência.
+# Nada é redesenhado: cada pixel continua no lugar e com o seu tom; muda o peso da cor, a luz e o contorno.
+#  1. contorno: pixels quase pretos (as folhas novas vêm com contorno preto; os moradores têm contorno colorido)
+#     viram a cor do vizinho escurecida, puxada para o roxo frio das sombras. Cabelo preto vira castanho-violeta escuro.
+#  2. saturação (p90, que ignora o contorno) e contraste de luz (desvio da luminância) escalados até os da Lia.
+#  3. luz ambiente igual para todos: sombras puxadas para um roxo frio, luzes altas para um creme quente.
+#  4. luz vinda do alto à esquerda: o corpo clareia um pouco em cima e escurece um pouco embaixo.
 import numpy as _np
+_SOMBRA = _np.array([52, 38, 72]) / 255; _LUZ = _np.array([255, 238, 205]) / 255
+def _lum(rgb): return rgb @ _np.array([.299, .587, .114])
+def _contorno(a):
+    rgb = a[..., :3]; al = a[..., 3] > 0; L = _lum(rgb); esc = al & (L < 0.10)
+    if not esc.any(): return a
+    H, W = L.shape; out = rgb.copy(); ok = al & ~esc
+    soma = _np.zeros_like(rgb); n = _np.zeros((H, W))
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if not (dy or dx): continue
+            sh = _np.roll(_np.roll(rgb * ok[..., None], dy, 0), dx, 1); sn = _np.roll(_np.roll(ok, dy, 0), dx, 1)
+            soma += sh; n += sn
+    viz = soma / _np.maximum(n, 1)[..., None]
+    borda = esc & (n > 0); miolo = esc & (n == 0)
+    out[borda] = viz[borda] * 0.42 * 0.7 + _SOMBRA * 0.55 * 0.3            # contorno colorido: vizinho escuro, tingido de roxo
+    out[miolo] = rgb[miolo] * 0.4 + _SOMBRA * 0.6 * 0.95                 # massa preta (cabelo, sapato): escuro com cor
+    b = a.copy(); b[..., :3] = out; return b
 _ACH = {}
 def _est(who):
-    a = _np.asarray(Image.open(f'{D}{who}_front.png').convert('RGBA')).astype(float); m = a[..., 3] > 0; rgb = a[m][:, :3] / 255
-    mx = rgb.max(1); mn = rgb.min(1); s = _np.where(mx > 0, (mx - mn) / _np.maximum(mx, 1e-6), 0); lum = rgb @ [.299, .587, .114]
-    return _np.percentile(s, 90), lum.std(), lum.mean()
+    a = _contorno(_np.asarray(Image.open(f'{D}{who}_front.png').convert('RGBA')).astype(float) / 255)
+    m = a[..., 3] > 0; rgb = a[m][:, :3]; mx = rgb.max(1); mn = rgb.min(1)
+    s = _np.where(mx > 0, (mx - mn) / _np.maximum(mx, 1e-6), 0); L = _lum(rgb)
+    return _np.percentile(s, 90), L.std(), L.mean()
 def _medidas(who):
     if who not in _ACH:
         s0, c0, _ = _est('lia'); s, c, lm = _est(who)
-        _ACH[who] = (min(1.3, max(0.5, s0 / max(1e-6, s))), min(1.25, max(0.5, c0 / max(1e-6, c))), lm)
+        _ACH[who] = (min(1.35, max(0.6, s0 / max(1e-6, s))), min(1.3, max(0.6, c0 / max(1e-6, c))), lm)
     return _ACH[who]
 def achatar(im, who):
     fs, fc, lm = _medidas(who)
-    if abs(fs - 1) < 0.01 and abs(fc - 1) < 0.01: return im
-    a = _np.asarray(im).astype(float) / 255; rgb = a[..., :3]
-    lum = (rgb @ [.299, .587, .114])[..., None]
-    sat = lum + (rgb - lum) * fs                                   # afasta menos da cinza: menos saturação, mesma luz
-    out = (lm + (lum - lm) * fc) + (sat - lum)                     # contraste de luz comprimido em torno da média
-    a[..., :3] = _np.clip(out, 0, 1); return Image.fromarray((a * 255).round().astype(_np.uint8), 'RGBA')
+    a = _contorno(_np.asarray(im).astype(float) / 255); al = a[..., 3] > 0; rgb = a[..., :3]
+    L = _lum(rgb)[..., None]
+    rgb = L + (rgb - L) * fs                                                     # saturação
+    L2 = lm + (L - lm) * fc; rgb = rgb + (L2 - L)                                # contraste de luz
+    L = _lum(rgb)[..., None]
+    ws = _np.clip((0.38 - L) / 0.38, 0, 1) * 0.16; wl = _np.clip((L - 0.68) / 0.32, 0, 1) * 0.08
+    rgb = rgb * (1 - ws) + _SOMBRA * L / 0.38 * ws * 1.0 + 0 * ws                 # sombra: mesma tinta fria para todos
+    rgb = rgb * (1 - wl) + _LUZ * wl                                             # luz alta: mesmo creme quente
+    ys, xs = _np.nonzero(al)
+    if len(ys):
+        H, W = al.shape; yy = (_np.arange(H)[:, None] - ys.min()) / max(1, ys.max() - ys.min()); xx = (_np.arange(W)[None, :] - xs.min()) / max(1, xs.max() - xs.min())
+        g = 1 + 0.045 * (0.45 - yy) + 0.02 * (0.5 - xx)                          # luz do alto à esquerda
+        rgb = rgb * g[..., None]
+    a[..., :3] = _np.clip(rgb, 0, 1); return Image.fromarray((a * 255).round().astype(_np.uint8), 'RGBA')
 def img(who, v): return achatar(Image.open(f'{D}{who}_{v}.png').convert('RGBA'), who)
 def vazio(im): return Image.new('RGBA', im.size, (0, 0, 0, 0))
 
