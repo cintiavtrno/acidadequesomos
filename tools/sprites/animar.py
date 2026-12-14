@@ -96,6 +96,15 @@ def andar_lado(im, m, n=6, who=None):
     W = im.width; y0 = max(m['barra'], m['gancho'])
     a = im.getchannel('A'); xs = [x for x in range(W) if a.getpixel((x, y0 + 2))]; px = (xs[0] + xs[-1]) // 2 if xs else W // 2
     tronco = im.crop((0, 0, W, y0)); perna = im.crop((0, y0, W, H))
+    if m.get('perna1'):                                       # vista de lado com as duas pernas abertas: fica só a da frente
+        yb, xm, yp, xp = m['perna1']; pp = perna.load()            # bermuda inteira; da barra até yp só a coluna da perna; abaixo, só o pé da frente
+        for yy in range(perna.height):
+            if y0 + yy < yb: continue
+            lim = xm if y0 + yy < yp else xp
+            for xx in range(perna.width):
+                if xx - P > lim: pp[xx, yy] = (0, 0, 0, 0)
+            xx = P + lim                                          # contorno escuro onde a perna foi recortada
+            if yb <= y0 + yy < yp and pp[xx, yy][3]: r, g_, b_, _ = pp[xx - 1, yy]; pp[xx, yy] = (int(r * .45), int(g_ * .4), int(b_ * .45), 255)
     tras_base = ImageEnhance.Brightness(perna).enhance(0.72)
     amp = 24 if m.get('saia') else 21
     L = H - y0
